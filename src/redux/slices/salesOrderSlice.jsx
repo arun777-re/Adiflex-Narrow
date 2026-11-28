@@ -4,6 +4,7 @@ import {
   getSalesOrders,
   createSalesOrder,
   updateSalesOrder,
+  cancelSalesOrderApi,
  
 } from "../../services/salesApi";
 
@@ -60,12 +61,33 @@ console.log("SoNo..................",soNo)
 );
 
 
+export const cancelSalesOrder = createAsyncThunk(
+  "sales-orders/cancel",
+  async (payload, { rejectWithValue }) => {
+    console.log("payload.....",payload)
+    try {
+      const res = await cancelSalesOrderApi(payload);
+      return res;
+    } catch (error) {
+      return rejectWithValue(
+        error.response?.data?.message ||
+        error.message ||
+        "Sales Order cancellation failed"
+      );
+    }
+  }
+);
+
+
+
 
 const initialState = {
   salesOrders: [],
   loading: false,
   error: null,
   addSalesOrderSuccess:{},
+  cancellationError:null,
+  cancellationSuccess:null
 };
 
 const salesOrderSlice = createSlice({
@@ -148,6 +170,19 @@ const salesOrderSlice = createSlice({
       .addCase(editSalesOrder.rejected, (state, action) => {
         state.loading = false;
         state.error = action.payload;
+      })
+      .addCase(cancelSalesOrder.pending, (state, action) => {
+        state.loading = true;
+        state.cancellationError = null;
+        state.cancellationSuccess = null;
+      })
+      .addCase(cancelSalesOrder.fulfilled, (state, action) => {
+        state.loading = false;
+        state.cancellationSuccess = action.payload;
+      })
+      .addCase(cancelSalesOrder.rejected, (state, action) => {
+        state.loading = false;
+        state.cancellationError = action.payload;
       })
   },
 });

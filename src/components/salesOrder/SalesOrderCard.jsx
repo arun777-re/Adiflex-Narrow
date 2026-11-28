@@ -13,7 +13,7 @@ import {
   Tooltip,
   Typography,
 } from "@mui/material";
-
+import CancelIcon from "@mui/icons-material/Cancel";
 import EditIcon from "@mui/icons-material/Edit";
 
 const InfoItem = ({ label, value }) => (
@@ -37,9 +37,7 @@ const InfoItem = ({ label, value }) => (
         wordBreak: "break-word",
       }}
     >
-      {value !== null && value !== undefined && value !== ""
-        ? value
-        : "-"}
+      {value !== null && value !== undefined && value !== "" ? value : "-"}
     </Typography>
   </Box>
 );
@@ -63,18 +61,18 @@ const formatDate = (value) => {
   });
 };
 
-const SalesOrderCard = ({ row, onEdit }) => {
+const SalesOrderCard = ({ row, onEdit, onCancel }) => {
   const productionQty = Number(row?.production_qty || 0);
   const manufacturedQty = Number(row?.manufactured_qty || 0);
 
   const soQtyInMeter = Number(row?.so_qty_in_meter || 0);
   const dispatchedQty = Number(row?.dispatched_qty || 0);
+  const cancelledQty = Number(row?.cancelled_qty || 0);
+
+  const isCancelled = cancelledQty > 0;
 
   // Production Status
-  const productionRemaining = Math.max(
-    0,
-    productionQty - manufacturedQty
-  );
+  const productionRemaining = Math.max(0, productionQty - manufacturedQty);
 
   const productionStatus =
     productionRemaining <= 0
@@ -91,10 +89,7 @@ const SalesOrderCard = ({ row, onEdit }) => {
         : "warning";
 
   // Dispatch Status
-  const dispatchRemaining = Math.max(
-    0,
-    soQtyInMeter - dispatchedQty
-  );
+  const dispatchRemaining = Math.max(0, soQtyInMeter - dispatchedQty);
 
   const dispatchStatus =
     soQtyInMeter > 0 && dispatchRemaining <= 0
@@ -134,11 +129,7 @@ const SalesOrderCard = ({ row, onEdit }) => {
               {row?.so_no || "-"}
             </Typography>
 
-            <Typography
-              variant="body2"
-              color="text.secondary"
-              fontWeight={600}
-            >
+            <Typography variant="body2" color="text.secondary" fontWeight={600}>
               {row?.customer || "-"}
             </Typography>
           </Box>
@@ -152,11 +143,7 @@ const SalesOrderCard = ({ row, onEdit }) => {
             <Chip
               label={row?.order_type || "-"}
               size="small"
-              color={
-                row?.order_type === "CUSTOMER"
-                  ? "primary"
-                  : "secondary"
-              }
+              color={row?.order_type === "CUSTOMER" ? "primary" : "secondary"}
             />
 
             <Chip
@@ -172,24 +159,15 @@ const SalesOrderCard = ({ row, onEdit }) => {
         {/* Product Details */}
         <Grid container spacing={2}>
           <Grid item xs={6}>
-            <InfoItem
-              label="Product"
-              value={row?.product_name}
-            />
+            <InfoItem label="Product" value={row?.product_name} />
           </Grid>
 
           <Grid item xs={6}>
-            <InfoItem
-              label="SKU Code"
-              value={row?.skucode}
-            />
+            <InfoItem label="SKU Code" value={row?.skucode} />
           </Grid>
 
           <Grid item xs={6}>
-            <InfoItem
-              label="Order Date"
-              value={formatDate(row?.order_date)}
-            />
+            <InfoItem label="Order Date" value={formatDate(row?.order_date)} />
           </Grid>
 
           <Grid item xs={6}>
@@ -200,28 +178,18 @@ const SalesOrderCard = ({ row, onEdit }) => {
           </Grid>
 
           <Grid item xs={6}>
-            <InfoItem
-              label="Party PO"
-              value={row?.party_po}
-            />
+            <InfoItem label="Party PO" value={row?.party_po} />
           </Grid>
 
           <Grid item xs={6}>
-            <InfoItem
-              label="Received By"
-              value={row?.order_received_by}
-            />
+            <InfoItem label="Received By" value={row?.order_received_by} />
           </Grid>
         </Grid>
 
         <Divider sx={{ my: 2 }} />
 
         {/* Order Details */}
-        <Typography
-          variant="subtitle2"
-          fontWeight={700}
-          mb={1.5}
-        >
+        <Typography variant="subtitle2" fontWeight={700} mb={1.5}>
           Order Details
         </Typography>
 
@@ -234,10 +202,7 @@ const SalesOrderCard = ({ row, onEdit }) => {
           </Grid>
 
           <Grid item xs={6}>
-            <InfoItem
-              label="Rate"
-              value={`₹${formatQty(row?.final_rate)}`}
-            />
+            <InfoItem label="Rate" value={`₹${formatQty(row?.final_rate)}`} />
           </Grid>
 
           <Grid item xs={6}>
@@ -258,11 +223,7 @@ const SalesOrderCard = ({ row, onEdit }) => {
         <Divider sx={{ my: 2 }} />
 
         {/* Stock & Production */}
-        <Typography
-          variant="subtitle2"
-          fontWeight={700}
-          mb={1.5}
-        >
+        <Typography variant="subtitle2" fontWeight={700} mb={1.5}>
           Stock & Production (MTR)
         </Typography>
 
@@ -322,25 +283,80 @@ const SalesOrderCard = ({ row, onEdit }) => {
               value={formatQty(row?.total_wastage_qty)}
             />
           </Grid>
+
+          <Grid item xs={6}>
+            <InfoItem
+              label="Cancelled Quantity"
+              value={formatQty(cancelledQty)}
+            />
+          </Grid>
         </Grid>
+
+        {/* Cancellation Details */}
+        {isCancelled && (
+          <>
+            <Divider sx={{ my: 2 }} />
+
+            <Stack
+              direction="row"
+              alignItems="center"
+              spacing={1}
+              mb={1.5}
+            >
+              <CancelIcon color="error" fontSize="small" />
+
+              <Typography variant="subtitle2" fontWeight={700} color="error">
+                Cancellation Details
+              </Typography>
+
+              <Chip
+                label="Cancelled"
+                color="error"
+                size="small"
+                variant="outlined"
+              />
+            </Stack>
+
+            <Grid container spacing={2}>
+              <Grid item xs={6}>
+                <InfoItem
+                  label="Cancelled Quantity (MTR)"
+                  value={formatQty(cancelledQty)}
+                />
+              </Grid>
+
+              <Grid item xs={6}>
+                <InfoItem
+                  label="Cancelled By"
+                  value={row?.cancelled_by_name}
+                />
+              </Grid>
+
+              <Grid item xs={6}>
+                <InfoItem
+                  label="Cancellation Date"
+                  value={formatDate(row?.cancelled_at)}
+                />
+              </Grid>
+
+              <Grid item xs={12}>
+                <InfoItem
+                  label="Cancellation Reason"
+                  value={row?.cancellation_reason}
+                />
+              </Grid>
+            </Grid>
+          </>
+        )}
 
         <Divider sx={{ my: 2 }} />
 
         {/* Status */}
-        <Typography
-          variant="subtitle2"
-          fontWeight={700}
-          mb={1}
-        >
+        <Typography variant="subtitle2" fontWeight={700} mb={1}>
           Status
         </Typography>
 
-        <Stack
-          direction="row"
-          spacing={1}
-          flexWrap="wrap"
-          useFlexGap
-        >
+        <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>
           <Chip
             label={`Production: ${productionStatus}`}
             color={productionColor}
@@ -352,6 +368,14 @@ const SalesOrderCard = ({ row, onEdit }) => {
             color={dispatchColor}
             size="small"
           />
+
+          {isCancelled && (
+            <Chip
+              label="Partially Cancelled"
+              color="error"
+              size="small"
+            />
+          )}
         </Stack>
 
         <Divider sx={{ my: 2 }} />
@@ -371,10 +395,7 @@ const SalesOrderCard = ({ row, onEdit }) => {
           </Grid>
 
           <Grid item xs={6}>
-            <InfoItem
-              label="Route"
-              value={row?.route}
-            />
+            <InfoItem label="Route" value={row?.route} />
           </Grid>
 
           <Grid item xs={6}>
@@ -385,10 +406,7 @@ const SalesOrderCard = ({ row, onEdit }) => {
           </Grid>
 
           <Grid item xs={6}>
-            <InfoItem
-              label="Billing Location"
-              value={row?.billing_location}
-            />
+            <InfoItem label="Billing Location" value={row?.billing_location} />
           </Grid>
         </Grid>
       </CardContent>
@@ -408,6 +426,16 @@ const SalesOrderCard = ({ row, onEdit }) => {
             aria-label={`Edit ${row?.so_no || "sales order"}`}
           >
             <EditIcon />
+          </IconButton>
+        </Tooltip>
+
+        <Tooltip title="Cancel Sales Order">
+          <IconButton
+            color="error"
+            onClick={() => onCancel?.(row)}
+            aria-label={`Cancel ${row?.so_no || "sales order"}`}
+          >
+            <CancelIcon />
           </IconButton>
         </Tooltip>
       </CardActions>

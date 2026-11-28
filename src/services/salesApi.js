@@ -14,11 +14,22 @@ export const createSalesOrder = async (payload) => {
 };
 
 export const updateSalesOrder = async ({payload,soNO}) => {
-  console.log("soNo2..............",soNO,"payload.....",payload);
   const { data } = await api.patch(`/sales-orders/update/${soNO}`, {
     action: "updateSalesOrder",
     ...payload,
   });
+
+  return data;
+};
+
+export const cancelSalesOrderApi = async (payload) => {
+  const { data } = await api.patch(
+    `/sales-orders/cancel-order`,
+    {
+      action: "cancelSalesOrder",
+      ...payload,
+    }
+  );
 
   return data;
 };

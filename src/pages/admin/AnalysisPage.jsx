@@ -1,338 +1,223 @@
-
 import { useEffect, useMemo, useState } from "react";
 
 import {
+  Alert,
   Box,
   Card,
   CardContent,
   Chip,
+  CircularProgress,
   Divider,
-  FormControl,
   Grid,
-  InputLabel,
   MenuItem,
-  Select,
   Stack,
+  TextField,
   Typography,
 } from "@mui/material";
 
-import {
-  Bar,
-  BarChart,
-  CartesianGrid,
-  Cell,
-  Legend,
-  Line,
-  LineChart,
-  Pie,
-  PieChart,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from "recharts";
-
-import { useDispatch, useSelector } from "react-redux";
-
-import {
-  getAnalyticsSummary,
-  getOrdersAnalytics,
-  getSalesAnalytics,
-} from "../../redux/slices/analyticsSlice";
-
 import DashboardCard from "../../components/dashboards/admin/DashboardCard";
-import ChartContainer from "../../components/dashboards/admin/ChartContainer";
+import { getAnalyticsSummary } from "../../redux/slices/analyticsSlice";
+import { useDispatch } from "react-redux";
 
 /* =========================================================
    CONSTANTS
 ========================================================= */
 
-const DIVISION_TOTAL = "ALL";
-
-const PERIOD_OPTIONS = [
-  { value: "all", label: "All Data" },
-  { value: "week", label: "This Week" },
-  { value: "month", label: "This Month" },
-  { value: "year", label: "This Year" },
-];
-
 const DIVISION_OPTIONS = [
-  { value: DIVISION_TOTAL, label: "All Divisions" },
+  { value: "ALL", label: "All Divisions" },
   { value: "WOVEN", label: "Woven" },
   { value: "CROCHET", label: "Crochet" },
 ];
 
-const CURRENCY_FORMATTER = new Intl.NumberFormat("en-IN", {
+const ORDER_TYPE_OPTIONS = [
+  { value: "ALL", label: "All Orders" },
+  { value: "CUSTOMER", label: "Customer" },
+  { value: "INTERNAL", label: "Internal" },
+];
+
+/* =========================================================
+   HELPERS
+========================================================= */
+
+const getLocalDate = (date) => {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+
+  return `${year}-${month}-${day}`;
+};
+
+const getInitialDates = () => {
+  const today = new Date();
+
+  const startOfMonth = new Date(today.getFullYear(), today.getMonth(), 1);
+
+  return {
+    startDate: getLocalDate(startOfMonth),
+    endDate: getLocalDate(today),
+  };
+};
+
+const numberFormatter = new Intl.NumberFormat("en-IN", {
+  maximumFractionDigits: 2,
+});
+
+const currencyFormatter = new Intl.NumberFormat("en-IN", {
+  style: "currency",
+  currency: "INR",
   maximumFractionDigits: 0,
 });
 
-const NUMBER_FORMATTER = new Intl.NumberFormat("en-IN");
-
-/* =========================================================
-   FORMATTERS
-========================================================= */
-
 const formatNumber = (value) => {
-  return NUMBER_FORMATTER.format(Number(value) || 0);
+  return numberFormatter.format(Number(value) || 0);
 };
 
 const formatCurrency = (value) => {
-  return `₹${CURRENCY_FORMATTER.format(Number(value) || 0)}`;
+  return currencyFormatter.format(Number(value) || 0);
 };
 
-const calculateGrowth = (current, previous) => {
-  if (!previous) return 0;
+const getValue = (value) => Number(value) || 0;
 
-  return ((current - previous) / previous) * 100;
-};
+/* =========================================================
+   FILTER FIELD
+========================================================= */
 
-const formatGrowth = (value) => {
-  const rounded = Number(value.toFixed(1));
-
-  if (rounded > 0) {
-    return `+${rounded}%`;
-  }
-
-  return `${rounded}%`;
+const FilterField = ({ label, value, options, onChange }) => {
+  return (
+    <TextField
+      select
+      size="small"
+      fullWidth
+      label={label}
+      value={value}
+      onChange={(event) => onChange(event.target.value)}
+    >
+      {options.map((option) => (
+        <MenuItem key={option.value} value={option.value}>
+          {option.label}
+        </MenuItem>
+      ))}
+    </TextField>
+  );
 };
 
 /* =========================================================
    KPI CARD
 ========================================================= */
 
-const DashboardKpiCard = ({
+const AnalysisKpiCard = ({
   title,
   value,
-  previousValue,
+  subtitle,
   formatter = formatNumber,
-}) => {
-  const growth = calculateGrowth(value, previousValue);
-
-  const isPositive = growth >= 0;
-
-  return (
-    <DashboardCard>
-      <Typography
-        variant="body2"
-        color="text.secondary"
-        fontWeight={600}
-      >
-        {title}
-      </Typography>
-
-      <Typography
-        variant="h4"
-        fontWeight={800}
-        sx={{
-          mt: 1,
-          lineHeight: 1.2,
-        }}
-      >
-        {formatter(value)}
-      </Typography>
-
-      <Stack
-        direction="row"
-        alignItems="center"
-        spacing={1}
-        sx={{
-          mt: 1.5,
-          flexWrap: "wrap",
-          rowGap: 0.5,
-        }}
-      >
-        <Chip
-          size="small"
-          label={formatGrowth(growth)}
-          color={isPositive ? "success" : "error"}
-          variant="outlined"
-        />
-
-        <Typography
-          variant="caption"
-          color="text.secondary"
-        >
-          vs previous period
-        </Typography>
-      </Stack>
-    </DashboardCard>
-  );
-};
-
-/* =========================================================
-   FILTER COMPONENT
-========================================================= */
-
-const DashboardFilter = ({
-  label,
-  value,
-  options,
-  onChange,
+  color = "text.primary",
 }) => {
   return (
-    <FormControl
-      size="small"
+    <Card
+      elevation={0}
       sx={{
-        minWidth: {
-          xs: 140,
-          sm: 150,
-        },
-      }}
-    >
-      <InputLabel>{label}</InputLabel>
-
-      <Select
-        value={value}
-        label={label}
-        onChange={(event) => onChange(event.target.value)}
-      >
-        {options.map((option) => (
-          <MenuItem
-            key={option.value}
-            value={option.value}
-          >
-            {option.label}
-          </MenuItem>
-        ))}
-      </Select>
-    </FormControl>
-  );
-};
-
-/* =========================================================
-   HEADER
-========================================================= */
-
-const DashboardHeader = ({
-  period,
-  division,
-  onPeriodChange,
-  onDivisionChange,
-}) => {
-  return (
-    <Stack
-      direction={{
-        xs: "column",
-        md: "row",
-      }}
-      alignItems={{
-        xs: "flex-start",
-        md: "center",
-      }}
-      justifyContent="space-between"
-      spacing={2}
-      sx={{
-        mb: 3,
+        height: "100%",
         width: "100%",
+        border: "1px solid",
+        borderColor: "divider",
+        borderRadius: 2.5,
       }}
     >
-      <Box>
+      <CardContent sx={{ p: 2.25 }}>
+        <Typography variant="body2" color="text.secondary" fontWeight={600}>
+          {title}
+        </Typography>
+
         <Typography
-          variant="h5"
+          variant="h4"
           fontWeight={800}
+          color={color}
+          sx={{
+            mt: 1.25,
+            lineHeight: 1.2,
+            wordBreak: "break-word",
+            fontSize: {
+              xs: "1.65rem",
+              sm: "2rem",
+            },
+          }}
         >
-          Management Dashboard
+          {formatter(value)}
         </Typography>
 
-        <Typography
-          variant="body2"
-          color="text.secondary"
-          sx={{ mt: 0.5 }}
-        >
-          Orders, production completion and sales performance
-        </Typography>
-      </Box>
-
-      <Stack
-        direction="row"
-        spacing={1}
-        sx={{
-          width: {
-            xs: "100%",
-            md: "auto",
-          },
-          flexWrap: "wrap",
-          rowGap: 1,
-        }}
-      >
-        <DashboardFilter
-          label="Period"
-          value={period}
-          options={PERIOD_OPTIONS}
-          onChange={onPeriodChange}
-        />
-
-        <DashboardFilter
-          label="Division"
-          value={division}
-          options={DIVISION_OPTIONS}
-          onChange={onDivisionChange}
-        />
-      </Stack>
-    </Stack>
+        {subtitle && (
+          <Typography
+            variant="caption"
+            color="text.secondary"
+            display="block"
+            sx={{ mt: 1 }}
+          >
+            {subtitle}
+          </Typography>
+        )}
+      </CardContent>
+    </Card>
   );
 };
 
 /* =========================================================
-   KPI SECTION
+   KPI GRID
 ========================================================= */
 
 const KpiGrid = ({ summary }) => {
   const cards = [
     {
-      title: "Orders Received",
-      value: summary.orders,
-      previousValue: summary.previousOrders,
+      title: "Total Orders",
+      value: summary.totalSalesItems,
+      subtitle: "Total sales item entries",
     },
     {
-      title: "Orders Completed",
-      value: summary.completed,
-      previousValue: summary.previousCompleted,
+      title: "Unique Sales Orders",
+      value: summary.totalOrders,
+      subtitle: "Distinct sales order numbers",
     },
     {
-      title: "Pending Orders",
-      value: summary.pending,
-      previousValue: summary.previousPending,
-    },
-    {
-      title: "Sales",
-      value: summary.sales,
-      previousValue: summary.previousSales,
+      title: "Expected Sales",
+      value: summary.expectedSales,
       formatter: formatCurrency,
+      subtitle: "Based on sales item amount",
+    },
+    {
+      title: "Total Customers",
+      value: summary.totalCustomers,
+      subtitle: "Unique customers",
+    },
+    {
+      title: "Ordered Quantity",
+      value: summary.orderedQty,
+      subtitle: "Customer order quantity in meters",
+    },
+    {
+      title: "Dispatched Quantity",
+      value: summary.dispatchedQty,
+      subtitle: "Total dispatched meters",
+    },
+    {
+      title: "Pending Dispatch",
+      value: summary.pendingDispatchQty,
+      subtitle: "Remaining meters excluding cancelled quantity",
+    },
+    {
+      title: "Cancelled Quantity",
+      value: summary.cancelledQty,
+      subtitle: "Total cancelled meters",
     },
   ];
 
   return (
-    <Grid
-      container
-      spacing={2}
-      sx={{
-        width: "100%",
-        m: 0,
-        mb: 3,
-        alignItems: "stretch",
-      }}
-    >
+    <Grid container spacing={2} sx={{ mb: 3 }}>
       {cards.map((card) => (
         <Grid
           key={card.title}
-          size={{
-            xs: 12,
-            sm: 6,
-            md: 3,
-          }}
-          sx={{
-            minWidth: 0,
-            display: "flex",
-          }}
+          size={{ xs: 12, sm: 6, lg: 3 }}
+          sx={{ display: "flex", minWidth: 0 }}
         >
-          <Box
-            sx={{
-              width: "100%",
-            }}
-          >
-            <DashboardKpiCard {...card} />
-          </Box>
+          <AnalysisKpiCard {...card} />
         </Grid>
       ))}
     </Grid>
@@ -340,483 +225,304 @@ const KpiGrid = ({ summary }) => {
 };
 
 /* =========================================================
-   COMPLETION CARD
+   ORDER STATUS CARD
 ========================================================= */
 
-const CompletionCard = ({ summary }) => {
-  const completionRate = summary.orders
-    ? ((summary.completed / summary.orders) * 100).toFixed(1)
-    : 0;
-
-  return (
-    <DashboardCard
-      title="Order Completion"
-      subtitle="Current period completion rate"
-    >
-      <Stack
-        direction="row"
-        alignItems="center"
-        justifyContent="space-between"
-        spacing={2}
-        sx={{
-          minWidth: 0,
-          width: "100%",
-        }}
-      >
-        <Box sx={{ minWidth: 0 }}>
-          <Typography
-            variant="h3"
-            fontWeight={800}
-            sx={{
-              lineHeight: 1.1,
-              fontSize: {
-                xs: "2rem",
-                sm: "3rem",
-              },
-              whiteSpace: "nowrap",
-            }}
-          >
-            {completionRate}%
-          </Typography>
-
-          <Typography
-            variant="body2"
-            color="text.secondary"
-            sx={{ mt: 1 }}
-          >
-            {formatNumber(summary.completed)} of{" "}
-            {formatNumber(summary.orders)} orders completed
-          </Typography>
-        </Box>
-
-        <Typography
-          sx={{
-            fontSize: {
-              xs: 40,
-              sm: 48,
-            },
-            fontWeight: 800,
-            lineHeight: 1,
-            flexShrink: 0,
-          }}
-        >
-          ✓
-        </Typography>
-      </Stack>
-    </DashboardCard>
-  );
-};
-
-/* =========================================================
-   QUICK SUMMARY
-========================================================= */
-
-const QuickSummaryCard = ({ summary }) => {
-  const items = [
+const OrderStatusCard = ({ summary }) => {
+  const statuses = [
     {
-      label: "Orders",
-      value: formatNumber(summary.orders),
+      label: "Completed Orders",
+      value: summary.completedOrders,
+      color: "success",
     },
     {
-      label: "Completed",
-      value: formatNumber(summary.completed),
+      label: "Pending Orders",
+      value: summary.pendingOrders,
+      color: "warning",
     },
     {
-      label: "Sales",
-      value: formatCurrency(summary.sales),
+      label: "Fully Cancelled",
+      value: summary.cancelledOrders,
+      color: "error",
+    },
+    {
+      label: "Partially Cancelled",
+      value: summary.partiallyCancelledOrders,
+      color: "info",
     },
   ];
 
   return (
     <DashboardCard
-      title="Quick Summary"
-      subtitle="Management overview"
+      title="Order Status"
+      subtitle="Order-wise status summary for selected filters"
     >
-      <Grid
-        container
-        spacing={{ xs: 1.5, sm: 2 }}
-        sx={{
-          width: "100%",
-          alignItems: "center",
-          minWidth: 0,
-        }}
-      >
-        {items.map((item) => (
-          <Grid
+      <Stack spacing={2}>
+        {statuses.map((item) => (
+          <Stack
             key={item.label}
-            size={{
-              xs: 12,
-              sm: 4,
-            }}
-            sx={{
-              minWidth: 0,
-            }}
+            direction="row"
+            alignItems="center"
+            justifyContent="space-between"
+            spacing={2}
           >
-            <Typography
-              variant="caption"
-              color="text.secondary"
-            >
+            <Typography variant="body2" fontWeight={600}>
               {item.label}
             </Typography>
 
-            <Typography
-              variant="h6"
-              fontWeight={700}
-              sx={{
-                mt: 0.5,
-                wordBreak: "break-word",
-              }}
-            >
-              {item.value}
-            </Typography>
-          </Grid>
+            <Chip
+              label={formatNumber(item.value)}
+              color={item.color}
+              variant="outlined"
+              size="small"
+            />
+          </Stack>
         ))}
-      </Grid>
-    </DashboardCard>
-  );
-};
-
-/* =========================================================
-   ORDERS CHART
-========================================================= */
-
-const OrdersChart = ({ data }) => {
-  return (
-    <ChartContainer>
-      <BarChart
-        data={data}
-        margin={{
-          top: 10,
-          right: 10,
-          left: 0,
-          bottom: 0,
-        }}
-      >
-        <CartesianGrid strokeDasharray="3 3" />
-
-        <XAxis dataKey="week" />
-
-        <YAxis />
-
-        <Tooltip />
-
-        <Legend />
-
-        <Bar
-          dataKey="received"
-          name="Orders Received"
-        />
-
-        <Bar
-          dataKey="completed"
-          name="Completed"
-        />
-      </BarChart>
-    </ChartContainer>
-  );
-};
-
-/* =========================================================
-   DIVISION PIE CHART
-========================================================= */
-
-const DivisionPieChart = ({ data }) => {
-  return (
-    <ChartContainer>
-      <PieChart>
-        <Pie
-          data={data}
-          dataKey="orders"
-          nameKey="division"
-          cx="50%"
-          cy="50%"
-          outerRadius={95}
-          label
-        >
-          {data.map((entry) => (
-            <Cell key={entry.division} />
-          ))}
-        </Pie>
-
-        <Tooltip />
-
-        <Legend />
-      </PieChart>
-    </ChartContainer>
-  );
-};
-
-/* =========================================================
-   SALES CHART
-========================================================= */
-
-const SalesChart = ({ data }) => {
-  return (
-    <ChartContainer>
-      <LineChart
-        data={data}
-        margin={{
-          top: 10,
-          right: 10,
-          left: 0,
-          bottom: 0,
-        }}
-      >
-        <CartesianGrid strokeDasharray="3 3" />
-
-        <XAxis dataKey="week" />
-
-        <YAxis
-          tickFormatter={(value) =>
-            `₹${(value / 100000).toFixed(0)}L`
-          }
-        />
-
-        <Tooltip
-          formatter={(value) => formatCurrency(value)}
-        />
-
-        <Legend />
-
-        <Line
-          type="monotone"
-          dataKey="sales"
-          name="Sales"
-          strokeWidth={3}
-        />
-      </LineChart>
-    </ChartContainer>
-  );
-};
-
-/* =========================================================
-   DIVISION PERFORMANCE
-========================================================= */
-
-const DivisionPerformance = ({ data }) => {
-  return (
-    <DashboardCard
-      title="Division Performance"
-      subtitle="Orders and completion"
-    >
-      <Stack
-        spacing={1.5}
-        sx={{
-          width: "100%",
-          overflowY: "auto",
-          pr: 0.5,
-        }}
-      >
-        {data.map((item) => {
-          const rate = item.orders
-            ? ((item.completed / item.orders) * 100).toFixed(1)
-            : 0;
-
-          return (
-            <Box key={item.division}>
-              <Stack
-                direction="row"
-                justifyContent="space-between"
-                alignItems="center"
-                spacing={1}
-              >
-                <Typography
-                  fontWeight={700}
-                  noWrap
-                >
-                  {item.division}
-                </Typography>
-
-                <Typography
-                  variant="body2"
-                  color="text.secondary"
-                  sx={{
-                    whiteSpace: "nowrap",
-                  }}
-                >
-                  {rate}% complete
-                </Typography>
-              </Stack>
-
-              <Typography
-                variant="body2"
-                sx={{ mt: 0.5 }}
-              >
-                {formatNumber(item.orders)} orders ·{" "}
-                {formatNumber(item.completed)} completed
-              </Typography>
-
-              <Typography
-                variant="body2"
-                fontWeight={700}
-                sx={{ mt: 0.5 }}
-              >
-                {formatCurrency(item.sales)}
-              </Typography>
-
-              <Divider sx={{ mt: 1.25 }} />
-            </Box>
-          );
-        })}
-
-        {!data.length && (
-          <Typography
-            variant="body2"
-            color="text.secondary"
-          >
-            No division data available.
-          </Typography>
-        )}
       </Stack>
     </DashboardCard>
   );
 };
 
 /* =========================================================
-   DATA HELPERS
+   QUANTITY PERFORMANCE
 ========================================================= */
 
-const createDivisionData = (
-  divisionOrders,
-  divisionSales,
-) => {
-  const map = {};
+const QuantityPerformanceCard = ({ summary }) => {
+  const orderedQty = getValue(summary.orderedQty);
+  const dispatchedQty = getValue(summary.dispatchedQty);
+  const cancelledQty = getValue(summary.cancelledQty);
 
-  const ensureDivision = (division) => {
-    if (!map[division]) {
-      map[division] = {
-        division,
-        orders: 0,
-        completed: 0,
-        sales: 0,
-      };
-    }
+  const activeOrderQty = Math.max(orderedQty - cancelledQty, 0);
 
-    return map[division];
-  };
+  const dispatchPercentage = activeOrderQty
+    ? Math.min((dispatchedQty / activeOrderQty) * 100, 100)
+    : 0;
 
-  divisionOrders.forEach((item) => {
-    const division = item.division || "UNKNOWN";
+  return (
+    <DashboardCard
+      title="Quantity Performance"
+      subtitle="Ordered quantity vs dispatched quantity"
+    >
+      <Stack spacing={2.5}>
+        <Box>
+          <Stack
+            direction="row"
+            justifyContent="space-between"
+            alignItems="center"
+            spacing={1}
+          >
+            <Typography variant="body2" color="text.secondary">
+              Ordered Quantity
+            </Typography>
 
-    const target = ensureDivision(division);
+            <Typography fontWeight={700}>
+              {formatNumber(orderedQty)} m
+            </Typography>
+          </Stack>
+        </Box>
 
-    target.orders = Number(item.orders) || 0;
-    target.completed = Number(item.completed) || 0;
-  });
+        <Divider />
 
-  divisionSales.forEach((item) => {
-    const division = item.division || "UNKNOWN";
+        <Box>
+          <Stack
+            direction="row"
+            justifyContent="space-between"
+            alignItems="center"
+            spacing={1}
+          >
+            <Typography variant="body2" color="text.secondary">
+              Dispatched Quantity
+            </Typography>
 
-    const target = ensureDivision(division);
+            <Typography fontWeight={700} color="success.main">
+              {formatNumber(dispatchedQty)} m
+            </Typography>
+          </Stack>
+        </Box>
 
-    target.sales = Number(item.sales) || 0;
-  });
+        <Divider />
 
-  return Object.values(map);
+        <Box>
+          <Stack
+            direction="row"
+            justifyContent="space-between"
+            alignItems="center"
+            spacing={1}
+          >
+            <Typography variant="body2" color="text.secondary">
+              Cancelled Quantity
+            </Typography>
+
+            <Typography fontWeight={700} color="error.main">
+              {formatNumber(cancelledQty)} m
+            </Typography>
+          </Stack>
+        </Box>
+
+        <Divider />
+
+        <Box>
+          <Stack
+            direction="row"
+            justifyContent="space-between"
+            alignItems="center"
+            spacing={1}
+          >
+            <Typography variant="body2" fontWeight={700}>
+              Dispatch Fulfillment
+            </Typography>
+
+            <Typography variant="h6" fontWeight={800} color="primary.main">
+              {dispatchPercentage.toFixed(1)}%
+            </Typography>
+          </Stack>
+
+          <Box
+            sx={{
+              height: 10,
+              bgcolor: "action.hover",
+              borderRadius: 5,
+              overflow: "hidden",
+              mt: 1.25,
+            }}
+          >
+            <Box
+              sx={{
+                height: "100%",
+                width: `${dispatchPercentage}%`,
+                bgcolor: "success.main",
+                borderRadius: 5,
+                transition: "width 0.3s ease",
+              }}
+            />
+          </Box>
+
+          <Typography
+            variant="caption"
+            color="text.secondary"
+            sx={{ display: "block", mt: 1 }}
+          >
+            Dispatched quantity / (Ordered quantity - Cancelled quantity)
+          </Typography>
+        </Box>
+      </Stack>
+    </DashboardCard>
+  );
 };
 
-const createDashboardSummary = (summary) => ({
-  orders: Number(summary?.ordersReceived) || 0,
+/* =========================================================
+   SUMMARY NORMALIZER
+========================================================= */
 
-  completed: Number(summary?.ordersCompleted) || 0,
+const normalizeSummary = (data = {}) => {
+  // API returns data as an array
+  const row = Array.isArray(data) ? data[0] || {} : data || {};
 
-  pending: Number(summary?.pendingOrders) || 0,
+  return {
+    totalOrders: Number(row.total_orders) || 0,
 
-  sales: Number(summary?.sales) || 0,
+    totalSalesItems: Number(row.total_sales_items) || 0,
 
-  previousOrders:
-    Number(summary?.previousOrdersReceived) || 0,
+    expectedSales: Number(row.expected_sales) || 0,
 
-  previousCompleted:
-    Number(summary?.previousOrdersCompleted) || 0,
+    totalCustomers: Number(row.total_customers) || 0,
 
-  previousPending:
-    Number(summary?.previousPendingOrders) || 0,
+    orderedQty:
+      Number(row.total_ordered_qty_meter ?? row.total_received_qty) || 0,
 
-  previousSales:
-    Number(summary?.previousSales) || 0,
-});
+    dispatchedQty: Number(row.total_dispatched_qty) || 0,
+
+    pendingDispatchQty: Number(row.pending_dispatch_qty) || 0,
+
+    cancelledQty: Number(row.total_cancelled_qty) || 0,
+
+    completedOrders: Number(row.completed_orders) || 0,
+
+    pendingOrders: Number(row.pending_orders) || 0,
+
+    cancelledOrders: Number(row.cancelled_orders) || 0,
+
+    partiallyCancelledOrders: Number(row.partially_cancelled_orders) || 0,
+  };
+};
 
 /* =========================================================
    MAIN COMPONENT
 ========================================================= */
 
 const AnalysisPage = () => {
+  const initialDates = useMemo(() => getInitialDates(), []);
+
+  const [filters, setFilters] = useState({
+    ...initialDates,
+    division: "ALL",
+    orderType: "ALL",
+  });
+
+  const [summary, setSummary] = useState(normalizeSummary());
+
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+
+  const updateFilter = (key, value) => {
+    setFilters((previous) => ({
+      ...previous,
+      [key]: value,
+    }));
+  };
+
   const dispatch = useDispatch();
-
-  const [period, setPeriod] = useState("all");
-
-  const [division, setDivision] =
-    useState(DIVISION_TOTAL);
-
-  const {
-    summary,
-    orders,
-    sales,
-    loading,
-    error,
-  } = useSelector((state) => state.analytics);
-
-  /* =======================================================
-     FETCH
-  ======================================================= */
-
   useEffect(() => {
-    const params = {
-      period,
-      division,
+    let isActive = true;
+
+    const fetchOverview = async () => {
+      setLoading(true);
+      setError("");
+
+      try {
+        const response = await dispatch(getAnalyticsSummary(filters)).unwrap();
+
+        console.log("Analysis API Response:", response);
+
+        if (!response?.success) {
+          throw new Error(
+            response?.message || "Failed to fetch analysis overview.",
+          );
+        }
+
+        if (isActive) {
+          setSummary(normalizeSummary(response.data));
+        }
+      } catch (err) {
+        console.error("Analysis overview error:", err);
+
+        if (isActive) {
+          setError(
+            err?.response?.data?.message ||
+              err?.message ||
+              "Unable to load analysis data.",
+          );
+        }
+      } finally {
+        if (isActive) {
+          setLoading(false);
+        }
+      }
     };
 
-    dispatch(getAnalyticsSummary(params));
-    dispatch(getOrdersAnalytics(params));
-    dispatch(getSalesAnalytics(params));
-  }, [dispatch, period, division]);
-
-  /* =======================================================
-     DERIVED DATA
-  ======================================================= */
-
-  const dashboardSummary = useMemo(
-    () => createDashboardSummary(summary),
-    [summary],
-  );
-
-  const weeklyOrders = orders?.weekly || [];
-
-  const weeklySales = sales?.weekly || [];
-
-  const divisionData = useMemo(
-    () =>
-      createDivisionData(
-        orders?.division || [],
-        sales?.division || [],
-      ),
-    [orders, sales],
-  );
-
-  const filteredDivisionData = useMemo(() => {
-    if (division === DIVISION_TOTAL) {
-      return divisionData;
+    if (filters.startDate && filters.endDate) {
+      fetchOverview();
     }
 
-    return divisionData.filter(
-      (item) => item.division === division,
-    );
-  }, [divisionData, division]);
+    return () => {
+      isActive = false;
+    };
+  }, [filters]);
 
-  const isLoading =
-    Boolean(loading?.summary) ||
-    Boolean(loading?.orders) ||
-    Boolean(loading?.sales);
-
-  const hasError =
-    error?.summary ||
-    error?.orders ||
-    error?.sales;
-
-  /* =======================================================
-     RENDER
-  ======================================================= */
+  const isDateInvalid =
+    !filters.startDate ||
+    !filters.endDate ||
+    filters.startDate > filters.endDate;
 
   return (
     <Box
@@ -830,308 +536,142 @@ const AnalysisPage = () => {
         },
         boxSizing: "border-box",
         overflowX: "hidden",
-        overflowY: "visible",
       }}
     >
-      {/* =================================================
-          HEADER
-      ================================================= */}
+      {/* HEADER */}
 
-      <DashboardHeader
-        period={period}
-        division={division}
-        onPeriodChange={setPeriod}
-        onDivisionChange={setDivision}
-      />
+      <Stack
+        direction={{ xs: "column", md: "row" }}
+        alignItems={{ xs: "flex-start", md: "center" }}
+        justifyContent="space-between"
+        spacing={2}
+        sx={{ mb: 3 }}
+      >
+        <Box>
+          <Typography variant="h5" fontWeight={800}>
+            Analysis Dashboard
+          </Typography>
 
-      {/* =================================================
-          ERROR
-      ================================================= */}
+          <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
+            Sales orders, expected sales, dispatch and cancellation analysis
+          </Typography>
+        </Box>
 
-      {hasError && (
-        <Card
-          sx={{
-            mb: 3,
-            borderRadius: 2,
-          }}
-        >
-          <CardContent>
-            <Typography
-              color="error"
-              fontWeight={600}
-            >
-              Analytics failed to load
+        {loading && (
+          <Stack direction="row" spacing={1} alignItems="center">
+            <CircularProgress size={17} />
+            <Typography variant="caption" color="text.secondary">
+              Updating analysis...
             </Typography>
+          </Stack>
+        )}
+      </Stack>
 
-            <Typography
-              variant="body2"
-              color="text.secondary"
-              sx={{ mt: 0.5 }}
-            >
-              {error.summary ||
-                error.orders ||
-                error.sales}
-            </Typography>
-          </CardContent>
-        </Card>
+      {/* FILTERS */}
+
+      <Card
+        elevation={0}
+        sx={{
+          border: "1px solid",
+          borderColor: "divider",
+          borderRadius: 2.5,
+          mb: 3,
+        }}
+      >
+        <CardContent>
+          <Typography fontWeight={700} sx={{ mb: 2 }}>
+            Filters
+          </Typography>
+
+          <Grid container spacing={2}>
+            <Grid size={{ xs: 12, sm: 6, md: 3 }}>
+              <TextField
+                fullWidth
+                size="small"
+                type="date"
+                label="Start Date"
+                value={filters.startDate}
+                onChange={(event) =>
+                  updateFilter("startDate", event.target.value)
+                }
+                slotProps={{
+                  inputLabel: { shrink: true },
+                }}
+              />
+            </Grid>
+
+            <Grid size={{ xs: 12, sm: 6, md: 3 }}>
+              <TextField
+                fullWidth
+                size="small"
+                type="date"
+                label="End Date"
+                value={filters.endDate}
+                onChange={(event) =>
+                  updateFilter("endDate", event.target.value)
+                }
+                slotProps={{
+                  inputLabel: { shrink: true },
+                }}
+              />
+            </Grid>
+
+            <Grid size={{ xs: 12, sm: 6, md: 3 }}>
+              <FilterField
+                label="Division"
+                value={filters.division}
+                options={DIVISION_OPTIONS}
+                onChange={(value) => updateFilter("division", value)}
+              />
+            </Grid>
+
+            <Grid size={{ xs: 12, sm: 6, md: 3 }}>
+              <FilterField
+                label="Order Type"
+                value={filters.orderType}
+                options={ORDER_TYPE_OPTIONS}
+                onChange={(value) => updateFilter("orderType", value)}
+              />
+            </Grid>
+          </Grid>
+
+          {isDateInvalid && (
+            <Alert severity="warning" sx={{ mt: 2 }}>
+              Please select a valid start date and end date.
+            </Alert>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* ERROR */}
+
+      {error && (
+        <Alert severity="error" sx={{ mb: 3 }}>
+          {error}
+        </Alert>
       )}
 
-      {/* =================================================
-          KPI
-      ================================================= */}
+      {/* KPI CARDS */}
 
-      <KpiGrid summary={dashboardSummary} />
+      <KpiGrid summary={summary} />
 
-      {/* =================================================
-          SUMMARY SECTION
-      ================================================= */}
+      {/* PERFORMANCE SECTION */}
 
-      <Grid
-        container
-        spacing={2}
-        sx={{
-          width: "100%",
-          m: 0,
-          mb: 3,
-          alignItems: "stretch",
-        }}
-      >
-        <Grid
-          size={{
-            xs: 12,
-            md: 4,
-          }}
-          sx={{
-            display: "flex",
-            minWidth: 0,
-          }}
-        >
-          <Box
-            sx={{
-              width: "100%",
-            }}
-          >
-            <CompletionCard
-              summary={dashboardSummary}
-            />
+      <Grid container spacing={2}>
+        <Grid size={{ xs: 12, md: 6 }} sx={{ display: "flex", minWidth: 0 }}>
+          <Box sx={{ width: "100%" }}>
+            <OrderStatusCard summary={summary} />
           </Box>
         </Grid>
 
-        <Grid
-          size={{
-            xs: 12,
-            md: 8,
-          }}
-          sx={{
-            display: "flex",
-            minWidth: 0,
-          }}
-        >
-          <Box
-            sx={{
-              width: "100%",
-            }}
-          >
-            <QuickSummaryCard
-              summary={dashboardSummary}
-            />
+        <Grid size={{ xs: 12, md: 6 }} sx={{ display: "flex", minWidth: 0 }}>
+          <Box sx={{ width: "100%" }}>
+            <QuantityPerformanceCard summary={summary} />
           </Box>
         </Grid>
       </Grid>
-
-      {/* =================================================
-          ORDERS SECTION
-      ================================================= */}
-
-      <Grid
-        container
-        spacing={2}
-        sx={{
-          width: "100%",
-          m: 0,
-          mb: 3,
-          alignItems: "stretch",
-        }}
-      >
-        <Grid
-          size={{
-            xs: 12,
-            md: 8,
-          }}
-          sx={{
-            display: "flex",
-            minWidth: 0,
-          }}
-        >
-          <Box
-            sx={{
-              width: "100%",
-            }}
-          >
-            <DashboardCard
-              title="Weekly Orders"
-              subtitle="Orders received vs completed"
-            >
-              {weeklyOrders.length ? (
-                <OrdersChart
-                  data={weeklyOrders}
-                />
-              ) : (
-                <EmptyChart
-                  message="No weekly order data available"
-                />
-              )}
-            </DashboardCard>
-          </Box>
-        </Grid>
-
-        <Grid
-          size={{
-            xs: 12,
-            md: 4,
-          }}
-          sx={{
-            display: "flex",
-            minWidth: 0,
-          }}
-        >
-          <Box
-            sx={{
-              width: "100%",
-            }}
-          >
-            <DashboardCard
-              title="Orders by Division"
-              subtitle="Division-wise order distribution"
-            >
-              {divisionData.length ? (
-                <DivisionPieChart
-                  data={divisionData}
-                />
-              ) : (
-                <EmptyChart
-                  message="No division order data available"
-                />
-              )}
-            </DashboardCard>
-          </Box>
-        </Grid>
-      </Grid>
-
-      {/* =================================================
-          SALES SECTION
-      ================================================= */}
-
-      <Grid
-        container
-        spacing={2}
-        sx={{
-          width: "100%",
-          m: 0,
-          mb: 3,
-          alignItems: "stretch",
-        }}
-      >
-        <Grid
-          size={{
-            xs: 12,
-            md: 8,
-          }}
-          sx={{
-            display: "flex",
-            minWidth: 0,
-          }}
-        >
-          <Box
-            sx={{
-              width: "100%",
-            }}
-          >
-            <DashboardCard
-              title="Weekly Sales"
-              subtitle="Sales value by week"
-            >
-              {weeklySales.length ? (
-                <SalesChart
-                  data={weeklySales}
-                />
-              ) : (
-                <EmptyChart
-                  message="No weekly sales data available"
-                />
-              )}
-            </DashboardCard>
-          </Box>
-        </Grid>
-
-        <Grid
-          size={{
-            xs: 12,
-            md: 4,
-          }}
-          sx={{
-            display: "flex",
-            minWidth: 0,
-          }}
-        >
-          <Box
-            sx={{
-              width: "100%",
-            }}
-          >
-            <DivisionPerformance
-              data={filteredDivisionData}
-            />
-          </Box>
-        </Grid>
-      </Grid>
-
-      {/* =================================================
-          LOADING
-      ================================================= */}
-
-      {isLoading && (
-        <Typography
-          variant="caption"
-          color="text.secondary"
-          sx={{
-            display: "block",
-            mt: 1,
-            mb: 2,
-            textAlign: "center",
-          }}
-        >
-          Updating analytics...
-        </Typography>
-      )}
-    </Box>
-  );
-};
-
-/* =========================================================
-   EMPTY CHART
-========================================================= */
-
-const EmptyChart = ({ message }) => {
-  return (
-    <Box
-      sx={{
-        width: "100%",
-        height: 320,
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
-      }}
-    >
-      <Typography
-        variant="body2"
-        color="text.secondary"
-      >
-        {message}
-      </Typography>
     </Box>
   );
 };
 
 export default AnalysisPage;
-

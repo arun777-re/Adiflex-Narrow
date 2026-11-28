@@ -8,20 +8,17 @@ const API_URL = import.meta.env.VITE_API_URL;
 // =========================================================
 
 export const getAnalyticsSummary = createAsyncThunk(
-  "analytics/getSummary",
-  async ({ period = "all", division = "ALL" } = {}, { rejectWithValue }) => {
+  "analytics/overview",
+  async (params, { rejectWithValue }) => {
     try {
       const response = await axios.get(
-        `${API_URL}/analytics/summary`,
+        `${API_URL}/analytics/overview`,
         {
-          params: {
-            period,
-            division,
-          },
+          params,
         }
       );
 
-      return response.data.data;
+      return response.data;
     } catch (error) {
       console.error(
         "❌ Analytics Summary Error:",
