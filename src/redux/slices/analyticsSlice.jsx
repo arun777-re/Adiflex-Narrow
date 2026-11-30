@@ -1,27 +1,22 @@
+
 import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
-import axios from "axios";
+import api from "../../services/api";
 
-const API_URL = import.meta.env.VITE_API_URL;
 
-// =========================================================
-// GET ANALYTICS SUMMARY
-// =========================================================
 
 export const getAnalyticsSummary = createAsyncThunk(
   "analytics/overview",
   async (params, { rejectWithValue }) => {
     try {
-      const response = await axios.get(
-        `${API_URL}/analytics/overview`,
-        {
-          params,
-        }
+      const response = await api.get(
+        `/analytics/overview`,
+        { params }
       );
 
       return response.data;
     } catch (error) {
       console.error(
-        "❌ Analytics Summary Error:",
+        "Analytics Overview Error:",
         error.response?.data || error.message
       );
 
@@ -34,66 +29,52 @@ export const getAnalyticsSummary = createAsyncThunk(
 );
 
 // =========================================================
-// GET ORDERS ANALYTICS
+// GET CUSTOMER PERFORMANCE
 // =========================================================
 
-export const getOrdersAnalytics = createAsyncThunk(
-  "analytics/getOrders",
-  async ({ period = "all", division = "ALL" } = {}, { rejectWithValue }) => {
+export const getCustomerPerformance = createAsyncThunk(
+  "analytics/customer-performance",
+  async (params, { rejectWithValue }) => {
     try {
-      const response = await axios.get(
-        `${API_URL}/analytics/orders`,
-        {
-          params: {
-            period,
-            division,
-          },
-        }
+      const response = await api.get(
+        `/analytics/customer-performance`,
+        { params }
       );
 
-      return response.data.data;
+      return response.data;
     } catch (error) {
       console.error(
-        "❌ Orders Analytics Error:",
+        "Customer Performance Error:",
         error.response?.data || error.message
       );
 
       return rejectWithValue(
         error.response?.data?.message ||
-          "Failed to fetch orders analytics"
+          "Failed to fetch customer performance"
       );
     }
   }
 );
 
-// =========================================================
-// GET SALES ANALYTICS
-// =========================================================
-
-export const getSalesAnalytics = createAsyncThunk(
-  "analytics/getSales",
-  async ({ period = "all", division = "ALL" } = {}, { rejectWithValue }) => {
+export const getSalesTrends = createAsyncThunk(
+  "analytics/sales-trends",
+  async (params, { rejectWithValue }) => {
     try {
-      const response = await axios.get(
-        `${API_URL}/analytics/sales`,
-        {
-          params: {
-            period,
-            division,
-          },
-        }
+      const response = await api.get(
+        `/analytics/sales-trends`,
+        { params }
       );
 
-      return response.data.data;
+      return response.data;
     } catch (error) {
       console.error(
-        "❌ Sales Analytics Error:",
+        "Customer Performance Error:",
         error.response?.data || error.message
       );
 
       return rejectWithValue(
         error.response?.data?.message ||
-          "Failed to fetch sales analytics"
+          "Failed to fetch customer performance"
       );
     }
   }
@@ -115,6 +96,8 @@ const initialState = {
     previousSales: 0,
   },
 
+  customerPerformance: [],
+ sales_trends:[],
   orders: {
     weekly: [],
     division: [],
@@ -127,19 +110,40 @@ const initialState = {
 
   loading: {
     summary: false,
-    orders: false,
-    sales: false,
+    customerPerformance: false,
   },
 
   error: {
     summary: null,
-    orders: null,
-    sales: null,
+    customerPerformance: null,
   },
 };
 
 // =========================================================
-// SLICE
+// REPAIR INVALID ANALYTICS STATE
+// =========================================================
+
+const repairAnalyticsState = (state) => {
+  if (!state.loading || typeof state.loading !== "object") {
+    state.loading = {
+      summary: false,
+      customerPerformance: false,
+    };
+  }
+
+  if (!state.error || typeof state.error !== "object") {
+    state.error = {
+      summary: null,
+      customerPerformance: null,
+    };
+  }
+
+  if (!Array.isArray(state.customerPerformance)) {
+    state.customerPerformance = [];
+  }
+}; 
+// =========================================================
+// ANALYTICS SLICE
 // =========================================================
 
 const analyticsSlice = createSlice({
@@ -150,79 +154,101 @@ const analyticsSlice = createSlice({
   reducers: {
     clearAnalyticsErrors: (state) => {
       state.error.summary = null;
-      state.error.orders = null;
-      state.error.sales = null;
+      state.error.customerPerformance = null;
     },
 
     resetAnalytics: () => initialState,
   },
 
-  extraReducers: (builder) => {
-    // =====================================================
-    // SUMMARY
-    // =====================================================
+ 
+extraReducers: (builder) => {
 
-    builder
-      .addCase(getAnalyticsSummary.pending, (state) => {
-        state.loading.summary = true;
-        state.error.summary = null;
-      })
+  // =====================================================
+  // ANALYTICS OVERVIEW
+  // =====================================================
 
-      .addCase(getAnalyticsSummary.fulfilled, (state, action) => {
-        state.loading.summary = false;
-        state.summary = action.payload;
-      })
+  builder
+    .addCase(getAnalyticsSummary.pending, (state) => {
+      repairAnalyticsState(state);
 
-      .addCase(getAnalyticsSummary.rejected, (state, action) => {
-        state.loading.summary = false;
-        state.error.summary = action.payload;
-      });
+      state.loading.summary = true;
+      state.error.summary = null;
+    })
 
-    // =====================================================
-    // ORDERS
-    // =====================================================
+    .addCase(getAnalyticsSummary.fulfilled, (state, action) => {
+      repairAnalyticsState(state);
 
-    builder
-      .addCase(getOrdersAnalytics.pending, (state) => {
-        state.loading.orders = true;
-        state.error.orders = null;
-      })
+      state.loading.summary = false;
 
-      .addCase(getOrdersAnalytics.fulfilled, (state, action) => {
-        state.loading.orders = false;
-        state.orders = action.payload;
-      })
+      const response = action.payload;
 
-      .addCase(getOrdersAnalytics.rejected, (state, action) => {
-        state.loading.orders = false;
-        state.error.orders = action.payload;
-      });
+      const row = Array.isArray(response?.data)
+        ? response.data[0] || {}
+        : response?.data || response || {};
 
-    // =====================================================
-    // SALES
-    // =====================================================
+      state.summary = row;
+    })
 
-    builder
-      .addCase(getSalesAnalytics.pending, (state) => {
-        state.loading.sales = true;
-        state.error.sales = null;
-      })
+    .addCase(getAnalyticsSummary.rejected, (state, action) => {
+      repairAnalyticsState(state);
 
-      .addCase(getSalesAnalytics.fulfilled, (state, action) => {
-        state.loading.sales = false;
-        state.sales = action.payload;
-      })
+      state.loading.summary = false;
+      state.error.summary =
+        action.payload || action.error.message;
+    });
 
-      .addCase(getSalesAnalytics.rejected, (state, action) => {
-        state.loading.sales = false;
-        state.error.sales = action.payload;
-      });
-  },
+  // =====================================================
+  // CUSTOMER PERFORMANCE
+  // =====================================================
+
+  builder
+    .addCase(getCustomerPerformance.pending, (state) => {
+      repairAnalyticsState(state);
+
+      state.loading.customerPerformance = true;
+      state.error.customerPerformance = null;
+    })
+
+    .addCase(getCustomerPerformance.fulfilled, (state, action) => {
+      repairAnalyticsState(state);
+
+      state.loading.customerPerformance = false;
+
+      const response = action.payload;
+
+      state.customerPerformance = Array.isArray(response?.data)
+        ? response.data
+        : Array.isArray(response)
+          ? response
+          : [];
+    })
+
+    .addCase(getCustomerPerformance.rejected, (state, action) => {
+      repairAnalyticsState(state);
+
+      state.loading.customerPerformance = false;
+      state.error.customerPerformance =
+        action.payload || action.error.message;
+    })
+
+    .addCase(getSalesTrends.fulfilled,(state,action)=>{
+      state.sales_trends = action.payload;
+    })
+},
+
 });
+
+// =========================================================
+// ACTIONS
+// =========================================================
 
 export const {
   clearAnalyticsErrors,
   resetAnalytics,
 } = analyticsSlice.actions;
+
+// =========================================================
+// REDUCER
+// =========================================================
 
 export default analyticsSlice.reducer;

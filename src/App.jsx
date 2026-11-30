@@ -27,6 +27,7 @@ import QualitySupervisorTable from "./components/production/QualitySupervisorTab
 import PackingSupervisorTable from "./components/production/PackingSupervisorTable";
 import CompletedPendingOrders from "./pages/Production/CompletedPendingOrders";
 import HolidayPage from "./pages/holiday/HolidayPage";
+import SalesTrendsPage from "./pages/admin/SalesTrendsPage";
 
 function App() {
 
@@ -78,6 +79,10 @@ function App() {
           <Route
           path="/dispatch"
           element={<DispatchPage/>}
+        />
+          <Route
+          path="/sales-trends"
+          element={<SalesTrendsPage/>}
         />
           <Route
           path="/inventory"

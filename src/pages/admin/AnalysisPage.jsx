@@ -14,9 +14,20 @@ import {
   TextField,
   Typography,
 } from "@mui/material";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableContainer,
+  TableHead,
+  TableRow,
+} from "@mui/material";
 
 import DashboardCard from "../../components/dashboards/admin/DashboardCard";
-import { getAnalyticsSummary } from "../../redux/slices/analyticsSlice";
+import {
+  getAnalyticsSummary,
+  getCustomerPerformance,
+} from "../../redux/slices/analyticsSlice";
 import { useDispatch } from "react-redux";
 
 /* =========================================================
@@ -69,10 +80,6 @@ const currencyFormatter = new Intl.NumberFormat("en-IN", {
 
 const formatNumber = (value) => {
   return numberFormatter.format(Number(value) || 0);
-};
-
-const formatCurrency = (value) => {
-  return currencyFormatter.format(Number(value) || 0);
 };
 
 // Compact number: K, L, Cr
@@ -187,56 +194,56 @@ const AnalysisKpiCard = ({
 ========================================================= */
 
 const KpiGrid = ({ summary }) => {
- const cards = [
-  {
-    title: "Total Orders",
-    value: summary.totalSalesItems,
-    subtitle: "Total sales item entries",
-    formatter: formatCompactNumber,
-  },
-  {
-    title: "Unique Sales Orders",
-    value: summary.totalOrders,
-    subtitle: "Distinct sales order numbers",
-    formatter: formatCompactNumber,
-  },
-  {
-    title: "Expected Sales",
-    value: summary.expectedSales,
-    formatter: formatCompactCurrency,
-    subtitle: "Based on sales item amount",
-  },
-  {
-    title: "Total Customers",
-    value: summary.totalCustomers,
-    subtitle: "Unique customers",
-    formatter: formatCompactNumber,
-  },
-  {
-    title: "Ordered Quantity",
-    value: summary.orderedQty,
-    subtitle: "Customer order quantity in meters",
-    formatter: formatCompactNumber,
-  },
-  {
-    title: "Dispatched Quantity",
-    value: summary.dispatchedQty,
-    subtitle: "Total dispatched meters",
-    formatter: formatCompactNumber,
-  },
-  {
-    title: "Pending Dispatch",
-    value: summary.pendingDispatchQty,
-    subtitle: "Remaining meters excluding cancelled quantity",
-    formatter: formatCompactNumber,
-  },
-  {
-    title: "Cancelled Quantity",
-    value: summary.cancelledQty,
-    subtitle: "Total cancelled meters",
-    formatter: formatCompactNumber,
-  },
-];
+  const cards = [
+    {
+      title: "Total Orders",
+      value: summary.totalSalesItems,
+      subtitle: "Total sales item entries",
+      formatter: formatCompactNumber,
+    },
+    {
+      title: "Unique Sales Orders",
+      value: summary.totalOrders,
+      subtitle: "Distinct sales order numbers",
+      formatter: formatCompactNumber,
+    },
+    {
+      title: "Expected Sales",
+      value: summary.expectedSales,
+      formatter: formatCompactCurrency,
+      subtitle: "Based on sales item amount",
+    },
+    {
+      title: "Total Customers",
+      value: summary.totalCustomers,
+      subtitle: "Unique customers",
+      formatter: formatCompactNumber,
+    },
+    {
+      title: "Ordered Quantity",
+      value: summary.orderedQty,
+      subtitle: "Customer order quantity in meters",
+      formatter: formatCompactNumber,
+    },
+    {
+      title: "Dispatched Quantity",
+      value: summary.dispatchedQty,
+      subtitle: "Total dispatched meters",
+      formatter: formatCompactNumber,
+    },
+    {
+      title: "Pending Dispatch",
+      value: summary.pendingDispatchQty,
+      subtitle: "Remaining meters excluding cancelled quantity",
+      formatter: formatCompactNumber,
+    },
+    {
+      title: "Cancelled Quantity",
+      value: summary.cancelledQty,
+      subtitle: "Total cancelled meters",
+      formatter: formatCompactNumber,
+    },
+  ];
 
   return (
     <Grid container spacing={2} sx={{ mb: 3 }}>
@@ -476,6 +483,142 @@ const normalizeSummary = (data = {}) => {
 };
 
 /* =========================================================
+   TOP 10 CUSTOMER PERFORMANCE TABLE
+========================================================= */
+
+const CustomerPerformanceCard = ({
+  rows = [],
+  loading = false,
+  error = "",
+}) => {
+  return (
+    <DashboardCard
+      title="Top 10 Customers Performance"
+      subtitle="Customer-wise sales and dispatch performance for selected filters"
+    >
+      <Stack spacing={2}>
+        {loading && (
+          <Stack direction="row" alignItems="center" spacing={1}>
+            <CircularProgress size={17} />
+            <Typography variant="caption" color="text.secondary">
+              Loading customer performance...
+            </Typography>
+          </Stack>
+        )}
+
+        {error && <Alert severity="error">{error}</Alert>}
+
+        {!loading && !error && rows.length === 0 && (
+          <Alert severity="info">
+            No customer performance data found for the selected filters.
+          </Alert>
+        )}
+
+        {rows.length > 0 && (
+          <TableContainer
+            sx={{
+              width: "100%",
+              overflowX: "auto",
+            }}
+          >
+            <Table
+              size="small"
+              sx={{
+                minWidth: 1050,
+                "& th": {
+                  fontWeight: 800,
+                  whiteSpace: "nowrap",
+                  bgcolor: "action.hover",
+                },
+                "& td": {
+                  whiteSpace: "nowrap",
+                },
+              }}
+            >
+              <TableHead>
+                <TableRow>
+                  <TableCell>#</TableCell>
+                  <TableCell>Customer</TableCell>
+                  <TableCell align="right">Orders</TableCell>
+                  <TableCell align="right">Sales Items</TableCell>
+                  <TableCell align="right">Expected Sales</TableCell>
+                  <TableCell align="right">Ordered (m)</TableCell>
+                  <TableCell align="right">Dispatched (m)</TableCell>
+                  <TableCell align="right">Cancelled (m)</TableCell>
+                  <TableCell align="right">Pending (m)</TableCell>
+                </TableRow>
+              </TableHead>
+
+              <TableBody>
+                {rows.map((row, index) => (
+                  <TableRow key={`${row.customer}-${index}`} hover>
+                    <TableCell>
+                      <Chip
+                        label={index + 1}
+                        size="small"
+                        color={index === 0 ? "primary" : "default"}
+                        variant="outlined"
+                      />
+                    </TableCell>
+
+                    <TableCell>
+                      <Typography fontWeight={700} variant="body2">
+                        {row.customer || "Unknown"}
+                      </Typography>
+                    </TableCell>
+
+                    <TableCell align="right">
+                      {formatNumber(row.total_orders)}
+                    </TableCell>
+
+                    <TableCell align="right">
+                      {formatNumber(row.total_sales_items)}
+                    </TableCell>
+
+                    <TableCell align="right">
+                      <Typography fontWeight={700} color="success.main">
+                        {formatCompactCurrency(row.expected_sales)}
+                      </Typography>
+                    </TableCell>
+
+                    <TableCell align="right">
+                      {formatNumber(row.ordered_qty)}
+                    </TableCell>
+
+                    <TableCell align="right">
+                      <Typography color="success.main">
+                        {formatNumber(row.dispatched_qty)}
+                      </Typography>
+                    </TableCell>
+
+                    <TableCell align="right">
+                      <Typography color="error.main">
+                        {formatNumber(row.cancelled_qty)}
+                      </Typography>
+                    </TableCell>
+
+                    <TableCell align="right">
+                      <Typography fontWeight={700} color="warning.main">
+                        {formatNumber(row.pending_dispatch_qty)}
+                      </Typography>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </TableContainer>
+        )}
+
+        <Typography variant="caption" color="text.secondary">
+          Showing {rows.length} customers, ranked by expected sales. Maximum 10
+          customers.
+        </Typography>
+      </Stack>
+    </DashboardCard>
+  );
+};
+
+/* =========================================================
    MAIN COMPONENT
 ========================================================= */
 
@@ -492,6 +635,11 @@ const AnalysisPage = () => {
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [customerRows, setCustomerRows] = useState([]);
+
+  const [customerLoading, setCustomerLoading] = useState(false);
+
+  const [customerError, setCustomerError] = useState("");
 
   const updateFilter = (key, value) => {
     setFilters((previous) => ({
@@ -512,7 +660,6 @@ const AnalysisPage = () => {
         const response = await dispatch(getAnalyticsSummary(filters)).unwrap();
 
         console.log("Analysis API Response:", response);
-
         if (!response?.success) {
           throw new Error(
             response?.message || "Failed to fetch analysis overview.",
@@ -547,6 +694,63 @@ const AnalysisPage = () => {
       isActive = false;
     };
   }, [filters]);
+
+  /* =========================================================
+   FETCH TOP 10 CUSTOMER PERFORMANCE
+========================================================= */
+
+  useEffect(() => {
+    let isActive = true;
+
+    const fetchCustomerPerformance = async () => {
+      setCustomerLoading(true);
+      setCustomerError("");
+
+      try {
+        const response = await dispatch(
+          getCustomerPerformance(filters),
+        ).unwrap();
+
+        console.log("Customer Performance API Response:", response);
+
+        if (!response?.success) {
+          throw new Error(
+            response?.message || "Failed to fetch customer performance.",
+          );
+        }
+
+        if (isActive) {
+          setCustomerRows(Array.isArray(response.data) ? response.data : []);
+        }
+      } catch (err) {
+        console.error("Customer Performance Error:", err);
+
+        if (isActive) {
+          setCustomerError(
+            typeof err === "string"
+              ? err
+              : err?.message || "Unable to load customer performance.",
+          );
+        }
+      } finally {
+        if (isActive) {
+          setCustomerLoading(false);
+        }
+      }
+    };
+
+    if (
+      filters.startDate &&
+      filters.endDate &&
+      filters.startDate <= filters.endDate
+    ) {
+      fetchCustomerPerformance();
+    }
+
+    return () => {
+      isActive = false;
+    };
+  }, [dispatch, filters]);
 
   const isDateInvalid =
     !filters.startDate ||
@@ -699,6 +903,15 @@ const AnalysisPage = () => {
           </Box>
         </Grid>
       </Grid>
+      {/* TOP 10 CUSTOMER PERFORMANCE */}
+
+      <Box sx={{ mt: 2 }}>
+        <CustomerPerformanceCard
+          rows={customerRows}
+          loading={customerLoading}
+          error={customerError}
+        />
+      </Box>
     </Box>
   );
 };

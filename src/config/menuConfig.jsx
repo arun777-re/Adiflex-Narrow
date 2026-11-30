@@ -55,8 +55,8 @@ export const menuConfig = {
 
     {
       id: 5,
-      title: "Dispatch",
-      path: "/billing-done",
+      title: "Sales Trends",
+      path: "/sales-trends",
       icon: <LocalShippingRoundedIcon />,
     },
 
