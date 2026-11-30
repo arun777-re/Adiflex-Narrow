@@ -30,7 +30,6 @@ const DIVISION_OPTIONS = [
 ];
 
 const ORDER_TYPE_OPTIONS = [
-  { value: "ALL", label: "All Orders" },
   { value: "CUSTOMER", label: "Customer" },
   { value: "INTERNAL", label: "Internal" },
 ];
@@ -74,6 +73,29 @@ const formatNumber = (value) => {
 
 const formatCurrency = (value) => {
   return currencyFormatter.format(Number(value) || 0);
+};
+
+// Compact number: K, L, Cr
+const formatCompactNumber = (value) => {
+  const number = Number(value) || 0;
+
+  if (number >= 10000000) {
+    return `${(number / 10000000).toFixed(2).replace(/\.?0+$/, "")}Cr`;
+  }
+
+  if (number >= 100000) {
+    return `${(number / 100000).toFixed(2).replace(/\.?0+$/, "")}L`;
+  }
+
+  if (number >= 1000) {
+    return `${(number / 1000).toFixed(2).replace(/\.?0+$/, "")}K`;
+  }
+
+  return numberFormatter.format(number);
+};
+
+const formatCompactCurrency = (value) => {
+  return `₹${formatCompactNumber(value)}`;
 };
 
 const getValue = (value) => Number(value) || 0;
@@ -165,49 +187,56 @@ const AnalysisKpiCard = ({
 ========================================================= */
 
 const KpiGrid = ({ summary }) => {
-  const cards = [
-    {
-      title: "Total Orders",
-      value: summary.totalSalesItems,
-      subtitle: "Total sales item entries",
-    },
-    {
-      title: "Unique Sales Orders",
-      value: summary.totalOrders,
-      subtitle: "Distinct sales order numbers",
-    },
-    {
-      title: "Expected Sales",
-      value: summary.expectedSales,
-      formatter: formatCurrency,
-      subtitle: "Based on sales item amount",
-    },
-    {
-      title: "Total Customers",
-      value: summary.totalCustomers,
-      subtitle: "Unique customers",
-    },
-    {
-      title: "Ordered Quantity",
-      value: summary.orderedQty,
-      subtitle: "Customer order quantity in meters",
-    },
-    {
-      title: "Dispatched Quantity",
-      value: summary.dispatchedQty,
-      subtitle: "Total dispatched meters",
-    },
-    {
-      title: "Pending Dispatch",
-      value: summary.pendingDispatchQty,
-      subtitle: "Remaining meters excluding cancelled quantity",
-    },
-    {
-      title: "Cancelled Quantity",
-      value: summary.cancelledQty,
-      subtitle: "Total cancelled meters",
-    },
-  ];
+ const cards = [
+  {
+    title: "Total Orders",
+    value: summary.totalSalesItems,
+    subtitle: "Total sales item entries",
+    formatter: formatCompactNumber,
+  },
+  {
+    title: "Unique Sales Orders",
+    value: summary.totalOrders,
+    subtitle: "Distinct sales order numbers",
+    formatter: formatCompactNumber,
+  },
+  {
+    title: "Expected Sales",
+    value: summary.expectedSales,
+    formatter: formatCompactCurrency,
+    subtitle: "Based on sales item amount",
+  },
+  {
+    title: "Total Customers",
+    value: summary.totalCustomers,
+    subtitle: "Unique customers",
+    formatter: formatCompactNumber,
+  },
+  {
+    title: "Ordered Quantity",
+    value: summary.orderedQty,
+    subtitle: "Customer order quantity in meters",
+    formatter: formatCompactNumber,
+  },
+  {
+    title: "Dispatched Quantity",
+    value: summary.dispatchedQty,
+    subtitle: "Total dispatched meters",
+    formatter: formatCompactNumber,
+  },
+  {
+    title: "Pending Dispatch",
+    value: summary.pendingDispatchQty,
+    subtitle: "Remaining meters excluding cancelled quantity",
+    formatter: formatCompactNumber,
+  },
+  {
+    title: "Cancelled Quantity",
+    value: summary.cancelledQty,
+    subtitle: "Total cancelled meters",
+    formatter: formatCompactNumber,
+  },
+];
 
   return (
     <Grid container spacing={2} sx={{ mb: 3 }}>
@@ -456,7 +485,7 @@ const AnalysisPage = () => {
   const [filters, setFilters] = useState({
     ...initialDates,
     division: "ALL",
-    orderType: "ALL",
+    orderType: "CUSTOMER",
   });
 
   const [summary, setSummary] = useState(normalizeSummary());
