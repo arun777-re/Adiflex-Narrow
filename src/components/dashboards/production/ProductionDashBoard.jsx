@@ -22,8 +22,8 @@ if (!user) return null;
 
   return (
     <>
-    {user.division === "woven" && user.role==="productionSupervisor" && (<WovenDashBoard />)}
-    {user.division === "crochet" && user.role==="productionSupervisor" && (<CrochetDashBoard/>)}
+    {user.division.trim().toLowerCase() === "woven" && user.role==="productionSupervisor" && (<WovenDashBoard />)}
+    {user.division.trim().toLowerCase() === "crochet" && user.role==="productionSupervisor" && (<CrochetDashBoard/>)}
     </>
   )
 }

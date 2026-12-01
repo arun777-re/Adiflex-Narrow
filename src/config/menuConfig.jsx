@@ -105,6 +105,12 @@ export const menuConfig = {
       path: "/production",
       icon: <PrecisionManufacturingRoundedIcon />,
     },
+    {
+      id: 2,
+      title: "Sales Orders",
+      path: "/sales-order",
+      icon: <ShoppingCartRoundedIcon />,
+    },
 
     {
       id: 3,
