@@ -59,10 +59,8 @@ const ProductionTable = ({ rows = [], loading = false }) => {
   const [selectedAction, setSelectedAction] = useState(null);
 
   const [search, setSearch] = useState("");
-  const [divisionFilter, setDivisionFilter] = useState("all");
   const [customerFilter, setCustomerFilter] = useState("all");
   const [productFilter, setProductFilter] = useState("all");
-  const [processFilter, setProcessFilter] = useState("all");
   const [statusFilter, setStatusFilter] = useState("all");
   const [quickFilter, setQuickFilter] = useState("all");
 
@@ -106,29 +104,38 @@ const ProductionTable = ({ rows = [], loading = false }) => {
     });
   }, [rows]);
 
-  const filterOptions = useMemo(() => {
-    const divisions = [
-      ...new Set(activeRows.map((row) => row.division).filter(Boolean)),
-    ].sort();
+  
+const normalizeText = (value) =>
+  String(value || "").trim().replace(/\s+/g, " ").toUpperCase();
 
-    const customers = [
-      ...new Set(activeRows.map((row) => row.customer).filter(Boolean)),
-    ].sort();
+const filterOptions = useMemo(() => {
+  const customerMap = new Map();
+  const productMap = new Map();
 
-    const products = [
-      ...new Set(activeRows.map((row) => row.product_name).filter(Boolean)),
-    ].sort();
+  activeRows.forEach((row) => {
+    const customerKey = normalizeText(row.customer);
+    const productKey = normalizeText(row.product_name);
 
-    return { divisions, customers, products };
-  }, [activeRows]);
+    if (customerKey && !customerMap.has(customerKey)) {
+      customerMap.set(customerKey, row.customer.trim());
+    }
 
-  const processOptions = useMemo(
-    () =>
-      PROCESS_ORDER.filter((process) =>
-        allowedProcessesSet.has(normalize(process.key))
-      ),
-    [allowedProcessesSet]
-  );
+    if (productKey && !productMap.has(productKey)) {
+      productMap.set(productKey, row.product_name.trim());
+    }
+  });
+
+  return {
+    customers: [...customerMap.entries()].sort((a, b) =>
+      a[0].localeCompare(b[0])
+    ),
+    products: [...productMap.entries()].sort((a, b) =>
+      a[0].localeCompare(b[0])
+    ),
+  };
+}, [activeRows]);
+
+
 
   const filteredRows = useMemo(() => {
     const searchValue = search.trim().toLowerCase();
@@ -151,9 +158,6 @@ const ProductionTable = ({ rows = [], loading = false }) => {
       const matchesSearch =
         !searchValue || searchableText.includes(searchValue);
 
-      const matchesDivision =
-        divisionFilter === "all" ||
-        String(row.division || "") === divisionFilter;
 
       const matchesCustomer =
         customerFilter === "all" ||
@@ -163,11 +167,6 @@ const ProductionTable = ({ rows = [], loading = false }) => {
         productFilter === "all" ||
         String(row.product_name || "") === productFilter;
 
-      const currentProcessKey = normalize(currentProcess?.key);
-
-      const matchesProcess =
-        processFilter === "all" ||
-        currentProcessKey === normalize(processFilter);
 
       const matchesStatus =
         statusFilter === "all" ||
@@ -185,10 +184,8 @@ const ProductionTable = ({ rows = [], loading = false }) => {
 
       return (
         matchesSearch &&
-        matchesDivision &&
         matchesCustomer &&
         matchesProduct &&
-        matchesProcess &&
         matchesStatus &&
         matchesQuickFilter
       );
@@ -196,20 +193,16 @@ const ProductionTable = ({ rows = [], loading = false }) => {
   }, [
     activeRows,
     search,
-    divisionFilter,
     customerFilter,
     productFilter,
-    processFilter,
     statusFilter,
     quickFilter,
   ]);
 
   const handleResetFilters = useCallback(() => {
     setSearch("");
-    setDivisionFilter("all");
     setCustomerFilter("all");
     setProductFilter("all");
-    setProcessFilter("all");
     setStatusFilter("all");
     setQuickFilter("all");
   }, []);
@@ -592,27 +585,11 @@ const ProductionTable = ({ rows = [], loading = false }) => {
               gridTemplateColumns: {
                 xs: "1fr",
                 sm: "repeat(2, 1fr)",
-                md: "repeat(5, 1fr)",
+                md: "repeat(3, 1fr)",
               },
               gap: 1.5,
             }}
           >
-            <TextField
-              select
-              size="small"
-              label="Division"
-              value={divisionFilter}
-              onChange={(event) =>
-                setDivisionFilter(event.target.value)
-              }
-            >
-              <MenuItem value="all">All Divisions</MenuItem>
-              {filterOptions.divisions.map((division) => (
-                <MenuItem key={division} value={division}>
-                  {division}
-                </MenuItem>
-              ))}
-            </TextField>
 
             <TextField
               select
@@ -644,23 +621,6 @@ const ProductionTable = ({ rows = [], loading = false }) => {
               {filterOptions.products.map((product) => (
                 <MenuItem key={product} value={product}>
                   {product}
-                </MenuItem>
-              ))}
-            </TextField>
-
-            <TextField
-              select
-              size="small"
-              label="Process"
-              value={processFilter}
-              onChange={(event) =>
-                setProcessFilter(event.target.value)
-              }
-            >
-              <MenuItem value="all">All My Processes</MenuItem>
-              {processOptions.map((process) => (
-                <MenuItem key={process.key} value={process.key}>
-                  {process.label}
                 </MenuItem>
               ))}
             </TextField>

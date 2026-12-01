@@ -53,30 +53,7 @@ const ProductionDashboard = () => {
 
   return (
     <Box>
-      {/* HEADER */}
-
-      <Box
-        sx={{
-          mb: 3,
-        }}
-      >
-        <Typography variant="h5" fontWeight={700}>
-          Production Dashboard
-        </Typography>
-
-        <Typography
-          variant="body2"
-          color="text.secondary"
-          sx={{
-            textTransform: "capitalize",
-          }}
-        >
-          Division: {currentDivision || "Loading..."}
-        </Typography>
-      </Box>
-
       {/* PRODUCTION TABLE */}
-
       <Paper
         elevation={3}
         sx={{
