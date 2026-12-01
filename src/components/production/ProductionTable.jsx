@@ -1,4 +1,3 @@
-
 import { useMemo, useState, useCallback } from "react";
 import { useSelector, useDispatch } from "react-redux";
 
@@ -36,12 +35,7 @@ import {
 import SalesOrderPrint from "../salesOrder/salesorder-print/SalesOrderPrint";
 import { productionPrintColumns } from "../../constant/printColumns/productionPrintColumn";
 
-const PRODUCTION_PROCESSES = [
-  "JOB_WORK",
-  "WARPING",
-  "FILLING",
-  "MACHINE",
-];
+const PRODUCTION_PROCESSES = ["JOB_WORK", "WARPING", "FILLING", "MACHINE"];
 
 const normalize = (value) =>
   String(value || "")
@@ -64,16 +58,15 @@ const ProductionTable = ({ rows = [], loading = false }) => {
   const [statusFilter, setStatusFilter] = useState("all");
   const [quickFilter, setQuickFilter] = useState("all");
 
-  const userRole = String(
-    user?.role || user?.roleName || user?.role_name || ""
-  )
+  const userRole = String(user?.role || user?.roleName || user?.role_name || "")
     .trim()
     .toLowerCase();
 
   const allowedProcesses = useMemo(() => {
     if (userRole === "admin") {
-      return PROCESS_ORDER.map((process) => normalize(process.key))
-        .filter((process) => PRODUCTION_PROCESSES.includes(process));
+      return PROCESS_ORDER.map((process) => normalize(process.key)).filter(
+        (process) => PRODUCTION_PROCESSES.includes(process),
+      );
     }
 
     return (SUPERVISOR_PROCESSES?.[userRole] || [])
@@ -83,7 +76,7 @@ const ProductionTable = ({ rows = [], loading = false }) => {
 
   const allowedProcessesSet = useMemo(
     () => new Set(allowedProcesses),
-    [allowedProcesses]
+    [allowedProcesses],
   );
 
   // Only show active cycles whose current process is up to Machine.
@@ -104,38 +97,38 @@ const ProductionTable = ({ rows = [], loading = false }) => {
     });
   }, [rows]);
 
-  
-const normalizeText = (value) =>
-  String(value || "").trim().replace(/\s+/g, " ").toUpperCase();
+  const normalizeText = (value) =>
+    String(value || "")
+      .trim()
+      .replace(/\s+/g, " ")
+      .toUpperCase();
 
-const filterOptions = useMemo(() => {
-  const customerMap = new Map();
-  const productMap = new Map();
+  const filterOptions = useMemo(() => {
+    const customerMap = new Map();
+    const productMap = new Map();
 
-  activeRows.forEach((row) => {
-    const customerKey = normalizeText(row.customer);
-    const productKey = normalizeText(row.product_name);
+    activeRows.forEach((row) => {
+      const customerKey = normalizeText(row.customer);
+      const productKey = normalizeText(row.product_name);
 
-    if (customerKey && !customerMap.has(customerKey)) {
-      customerMap.set(customerKey, row.customer.trim());
-    }
+      if (customerKey && !customerMap.has(customerKey)) {
+        customerMap.set(customerKey, row.customer.trim());
+      }
 
-    if (productKey && !productMap.has(productKey)) {
-      productMap.set(productKey, row.product_name.trim());
-    }
-  });
+      if (productKey && !productMap.has(productKey)) {
+        productMap.set(productKey, row.product_name.trim());
+      }
+    });
 
-  return {
-    customers: [...customerMap.entries()].sort((a, b) =>
-      a[0].localeCompare(b[0])
-    ),
-    products: [...productMap.entries()].sort((a, b) =>
-      a[0].localeCompare(b[0])
-    ),
-  };
-}, [activeRows]);
-
-
+    return {
+      customers: [...customerMap.entries()].sort((a, b) =>
+        a[0].localeCompare(b[0]),
+      ),
+      products: [...productMap.entries()].sort((a, b) =>
+        a[0].localeCompare(b[0]),
+      ),
+    };
+  }, [activeRows]);
 
   const filteredRows = useMemo(() => {
     const searchValue = search.trim().toLowerCase();
@@ -158,19 +151,16 @@ const filterOptions = useMemo(() => {
       const matchesSearch =
         !searchValue || searchableText.includes(searchValue);
 
-
       const matchesCustomer =
         customerFilter === "all" ||
-        String(row.customer || "") === customerFilter;
+        normalizeText(row.customer || "") === customerFilter;
 
       const matchesProduct =
         productFilter === "all" ||
-        String(row.product_name || "") === productFilter;
-
+        normalizeText(row.product_name || "") === productFilter;
 
       const matchesStatus =
-        statusFilter === "all" ||
-        currentProcess.status === statusFilter;
+        statusFilter === "all" || currentProcess.status === statusFilter;
 
       let matchesQuickFilter = true;
 
@@ -222,12 +212,10 @@ const filterOptions = useMemo(() => {
             division: row.division,
             committedDate,
             updatedBy: user?.userName || user?.name || "",
-          })
+          }),
         ).unwrap();
 
-        toast.success(
-          result?.message || "Committed date updated successfully"
-        );
+        toast.success(result?.message || "Committed date updated successfully");
 
         await dispatch(getAllProductions(row.division)).unwrap();
       } catch (error) {
@@ -243,11 +231,11 @@ const filterOptions = useMemo(() => {
         toast.error(
           typeof errorMessage === "string"
             ? errorMessage
-            : JSON.stringify(errorMessage)
+            : JSON.stringify(errorMessage),
         );
       }
     },
-    [dispatch, user]
+    [dispatch, user],
   );
 
   const handleProcessAction = useCallback((row, action, process) => {
@@ -300,8 +288,7 @@ const filterOptions = useMemo(() => {
         field: "division",
         headerName: "Division",
         width: 110,
-        valueFormatter: (value) =>
-          value ? String(value).toUpperCase() : "-",
+        valueFormatter: (value) => (value ? String(value).toUpperCase() : "-"),
       },
       {
         field: "commited_date",
@@ -330,10 +317,7 @@ const filterOptions = useMemo(() => {
               type="date"
               value=""
               onChange={(event) =>
-                handleCommittedDateChange(
-                  params.row,
-                  event.target.value
-                )
+                handleCommittedDateChange(params.row, event.target.value)
               }
               style={{
                 width: "145px",
@@ -355,8 +339,7 @@ const filterOptions = useMemo(() => {
         width: 140,
         align: "center",
         headerAlign: "center",
-        valueFormatter: (value) =>
-          value == null ? 0 : Number(value),
+        valueFormatter: (value) => (value == null ? 0 : Number(value)),
       },
       {
         field: "total_production_qty",
@@ -365,8 +348,7 @@ const filterOptions = useMemo(() => {
         width: 160,
         align: "center",
         headerAlign: "center",
-        valueFormatter: (value) =>
-          value == null ? 0 : Number(value),
+        valueFormatter: (value) => (value == null ? 0 : Number(value)),
       },
       {
         field: "production_qty",
@@ -377,9 +359,7 @@ const filterOptions = useMemo(() => {
         sortable: false,
         valueGetter: (_value, row) => {
           const firstStage = row.stages?.find((stage) =>
-            ["JOB_WORK", "WARPING"].includes(
-              normalize(stage.stage_code)
-            )
+            ["JOB_WORK", "WARPING"].includes(normalize(stage.stage_code)),
           );
 
           return Number(firstStage?.input_qty || 0);
@@ -440,26 +420,15 @@ const filterOptions = useMemo(() => {
           const process = getCurrentProcess(params.row);
           const processKey = normalize(process?.key);
 
-          if (
-            userRole !== "admin" &&
-            !allowedProcessesSet.has(processKey)
-          ) {
+          if (userRole !== "admin" && !allowedProcessesSet.has(processKey)) {
             return (
-              <Chip
-                label="Other Department"
-                variant="outlined"
-                size="small"
-              />
+              <Chip label="Other Department" variant="outlined" size="small" />
             );
           }
 
           if (process.status === "Completed") {
             return (
-              <Chip
-                label="Production Completed"
-                color="success"
-                size="small"
-              />
+              <Chip label="Production Completed" color="success" size="small" />
             );
           }
 
@@ -470,11 +439,7 @@ const filterOptions = useMemo(() => {
                 color="primary"
                 size="small"
                 onClick={() =>
-                  handleProcessAction(
-                    params.row,
-                    "start",
-                    process.key
-                  )
+                  handleProcessAction(params.row, "start", process.key)
                 }
               >
                 Start {process.label}
@@ -482,22 +447,14 @@ const filterOptions = useMemo(() => {
             );
           }
 
-          if (
-            ["In Progress", "Partially Released"].includes(
-              process.status
-            )
-          ) {
+          if (["In Progress", "Partially Released"].includes(process.status)) {
             return (
               <Button
                 variant="contained"
                 color="success"
                 size="small"
                 onClick={() =>
-                  handleProcessAction(
-                    params.row,
-                    "complete",
-                    process.key
-                  )
+                  handleProcessAction(params.row, "complete", process.key)
                 }
               >
                 Complete {process.label}
@@ -514,7 +471,7 @@ const filterOptions = useMemo(() => {
       handleProcessAction,
       userRole,
       allowedProcessesSet,
-    ]
+    ],
   );
 
   return (
@@ -590,19 +547,17 @@ const filterOptions = useMemo(() => {
               gap: 1.5,
             }}
           >
-
             <TextField
               select
               size="small"
               label="Customer"
               value={customerFilter}
-              onChange={(event) =>
-                setCustomerFilter(event.target.value)
-              }
+              onChange={(event) => setCustomerFilter(event.target.value)}
             >
               <MenuItem value="all">All Customers</MenuItem>
-              {filterOptions.customers.map((customer) => (
-                <MenuItem key={customer} value={customer}>
+
+              {filterOptions.customers.map(([key, customer]) => (
+                <MenuItem key={key} value={key}>
                   {customer}
                 </MenuItem>
               ))}
@@ -613,13 +568,12 @@ const filterOptions = useMemo(() => {
               size="small"
               label="Product"
               value={productFilter}
-              onChange={(event) =>
-                setProductFilter(event.target.value)
-              }
+              onChange={(event) => setProductFilter(event.target.value)}
             >
               <MenuItem value="all">All Products</MenuItem>
-              {filterOptions.products.map((product) => (
-                <MenuItem key={product} value={product}>
+
+              {filterOptions.products.map(([key, product]) => (
+                <MenuItem key={key} value={key}>
                   {product}
                 </MenuItem>
               ))}
@@ -630,16 +584,12 @@ const filterOptions = useMemo(() => {
               size="small"
               label="Status"
               value={statusFilter}
-              onChange={(event) =>
-                setStatusFilter(event.target.value)
-              }
+              onChange={(event) => setStatusFilter(event.target.value)}
             >
               <MenuItem value="all">All Status</MenuItem>
               <MenuItem value="Pending">Pending</MenuItem>
               <MenuItem value="In Progress">In Progress</MenuItem>
-              <MenuItem value="Partially Released">
-                Partially Released
-              </MenuItem>
+              <MenuItem value="Partially Released">Partially Released</MenuItem>
               <MenuItem value="Completed">Completed</MenuItem>
             </TextField>
           </Box>
@@ -661,9 +611,7 @@ const filterOptions = useMemo(() => {
 
             <Button
               size="small"
-              variant={
-                quickFilter === "all" ? "contained" : "outlined"
-              }
+              variant={quickFilter === "all" ? "contained" : "outlined"}
               onClick={() => setQuickFilter("all")}
             >
               All
@@ -671,9 +619,7 @@ const filterOptions = useMemo(() => {
 
             <Button
               size="small"
-              variant={
-                quickFilter === "ready" ? "contained" : "outlined"
-              }
+              variant={quickFilter === "ready" ? "contained" : "outlined"}
               color="warning"
               onClick={() => setQuickFilter("ready")}
             >
@@ -682,9 +628,7 @@ const filterOptions = useMemo(() => {
 
             <Button
               size="small"
-              variant={
-                quickFilter === "progress" ? "contained" : "outlined"
-              }
+              variant={quickFilter === "progress" ? "contained" : "outlined"}
               color="info"
               onClick={() => setQuickFilter("progress")}
             >
@@ -715,9 +659,7 @@ const filterOptions = useMemo(() => {
             rows={filteredRows}
             columns={columns}
             loading={loading}
-            getRowId={(row) =>
-              row.production_id || row.cycle_id
-            }
+            getRowId={(row) => row.production_id || row.cycle_id}
             disableRowSelectionOnClick
             density="compact"
             pageSizeOptions={[10, 20, 50]}
