@@ -1,3 +1,4 @@
+
 import { useEffect, useMemo, useState, useCallback } from "react";
 
 import {
@@ -19,7 +20,6 @@ import RefreshIcon from "@mui/icons-material/Refresh";
 import ShoppingCartIcon from "@mui/icons-material/ShoppingCart";
 import PendingActionsIcon from "@mui/icons-material/PendingActions";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
-import CancelIcon from "@mui/icons-material/Cancel";
 
 import SalesOrderPrint from "../../components/salesOrder/salesorder-print/SalesOrderPrint";
 import "../../components/salesOrder/salesorder-print/SalesOrderPrint.css";
@@ -32,36 +32,123 @@ import { useDispatch, useSelector } from "react-redux";
 import { fetchSalesOrders } from "../../redux/slices/salesOrderSlice";
 import { salesOrderColumns } from "../../constant/printColumns/salesPrintColumns";
 
+// --------------------------------------------------
+// HELPERS
+// --------------------------------------------------
+
+const getTodayDate = () => {
+  const today = new Date();
+
+  const year = today.getFullYear();
+  const month = String(today.getMonth() + 1).padStart(2, "0");
+  const day = String(today.getDate()).padStart(2, "0");
+
+  return `${year}-${month}-${day}`;
+};
+
+const getResponseRows = (response) => {
+  if (Array.isArray(response)) return response;
+
+  if (Array.isArray(response?.data)) return response.data;
+
+  if (Array.isArray(response?.data?.data)) {
+    return response.data.data;
+  }
+
+  if (Array.isArray(response?.data?.orders)) {
+    return response.data.orders;
+  }
+
+  if (Array.isArray(response?.orders)) {
+    return response.orders;
+  }
+
+  return [];
+};
+
+const getResponseSummary = (response, rows) => {
+  const summary =
+    response?.summary ||
+    response?.data?.summary ||
+    response?.data?.data?.summary ||
+    {};
+
+  const firstRow = rows[0] || {};
+
+  return {
+    totalPendingOrders: Number(
+      summary.total_pending_orders ??
+      response?.total_pending_orders ??
+      response?.data?.total_pending_orders ??
+      firstRow.total_pending_orders ??
+      0
+    ),
+
+    completedOrders: Number(
+      summary.completed_orders ??
+      response?.completed_orders ??
+      response?.data?.completed_orders ??
+      firstRow.completed_orders ??
+      0
+    ),
+  };
+};
+
+// --------------------------------------------------
+// COMPONENT
+// --------------------------------------------------
+
 const SalesOrder = () => {
   const dispatch = useDispatch();
 
-  const { loading } = useSelector(
-    (state) => state.salesOrder,
+  const { loading, salesOrders: salesOrdersResponse } = useSelector(
+    (state) => state.salesOrder
   );
-  
- const salesOrdersResponse = useSelector(
-  (state) => state.salesOrder?.salesOrders
-);
 
-const salesOrders = Array.isArray(salesOrdersResponse)
-  ? salesOrdersResponse
-  : Array.isArray(salesOrdersResponse?.data)
-  ? salesOrdersResponse.data
-  : Array.isArray(salesOrdersResponse?.data?.data)
-  ? salesOrdersResponse.data.data
-  : [];
+  const role = useSelector(
+    (state) => state.auth?.user?.user?.role
+  );
 
-  const {role} = useSelector((state)=> state.auth?.user?.user)
+  // --------------------------------------------------
+  // RESPONSE DATA
+  // --------------------------------------------------
 
+  const salesOrders = useMemo(
+    () => getResponseRows(salesOrdersResponse),
+    [salesOrdersResponse]
+  );
+
+  const backendSummary = useMemo(
+    () => getResponseSummary(salesOrdersResponse, salesOrders),
+    [salesOrdersResponse, salesOrders]
+  );
+
+  // --------------------------------------------------
+  // FILTER STATES
+  // --------------------------------------------------
+
+  const [startDate, setStartDate] = useState("");
+  const [endDate, setEndDate] = useState(getTodayDate());
+
+  const [division, setDivision] = useState("ALL");
+  const [customer, setCustomer] = useState("ALL");
+
+  // Applied filters are separate from input filters
+  const [appliedFilters, setAppliedFilters] = useState({
+    startDate: "",
+    endDate: getTodayDate(),
+    division: "ALL",
+    customer: "ALL",
+  });
+
+  // Client-side filters
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("All");
-  const [customer, setCustomer] = useState("All");
-  const [dateFilter, setDateFilter] = useState("All");
-  const [division, setDivision] = useState("All");
 
-  // Table by default = better for large datasets
+  // View
   const [isTable, setTable] = useState(true);
 
+  // Edit
   const [editOpen, setEditOpen] = useState(false);
   const [selectedOrder, setSelectedOrder] = useState(null);
 
@@ -69,13 +156,143 @@ const salesOrders = Array.isArray(salesOrdersResponse)
   // FETCH SALES ORDERS
   // --------------------------------------------------
 
-  const loadSalesOrders = useCallback(() => {
-    dispatch(fetchSalesOrders());
-  }, [dispatch]);
+  const loadSalesOrders = useCallback(
+    (filters = appliedFilters) => {
+      dispatch(
+        fetchSalesOrders({
+          startDate: filters.startDate || "",
+          endDate: filters.endDate || getTodayDate(),
+          division: filters.division || "ALL",
+          customer: filters.customer || "ALL",
+        })
+      );
+    },
+    [dispatch, appliedFilters]
+  );
 
   useEffect(() => {
-    loadSalesOrders();
-  }, [loadSalesOrders]);
+    loadSalesOrders(appliedFilters);
+  }, []);
+
+  // --------------------------------------------------
+  // APPLY FILTERS
+  // --------------------------------------------------
+
+  const handleApplyFilters = () => {
+    const filters = {
+      startDate,
+      endDate: endDate || getTodayDate(),
+      division,
+      customer,
+    };
+
+    setAppliedFilters(filters);
+    loadSalesOrders(filters);
+  };
+
+  // --------------------------------------------------
+  // RESET FILTERS
+  // --------------------------------------------------
+
+  const handleResetFilters = () => {
+    const filters = {
+      startDate: "",
+      endDate: getTodayDate(),
+      division: "ALL",
+      customer: "ALL",
+    };
+
+    setStartDate("");
+    setEndDate(filters.endDate);
+    setDivision("ALL");
+    setCustomer("ALL");
+
+    setSearch("");
+    setStatus("All");
+
+    setAppliedFilters(filters);
+    loadSalesOrders(filters);
+  };
+
+  // --------------------------------------------------
+  // REFRESH
+  // --------------------------------------------------
+
+  const handleRefresh = useCallback(() => {
+    loadSalesOrders(appliedFilters);
+  }, [loadSalesOrders, appliedFilters]);
+
+  // --------------------------------------------------
+  // CUSTOMERS
+  // --------------------------------------------------
+
+  const customers = useMemo(() => {
+    const customerSet = new Set();
+
+    salesOrders.forEach((item) => {
+      const name = String(item?.customer || "").trim();
+
+      if (name) {
+        customerSet.add(name);
+      }
+    });
+
+    return ["ALL", ...Array.from(customerSet).sort()];
+  }, [salesOrders]);
+
+  // --------------------------------------------------
+  // KPI
+  // --------------------------------------------------
+
+  const summary = useMemo(() => {
+    const pending = backendSummary.totalPendingOrders;
+    const completed = backendSummary.completedOrders;
+
+    return {
+      total: pending + completed,
+      pending,
+      completed,
+    };
+  }, [backendSummary]);
+
+  // --------------------------------------------------
+  // CLIENT SIDE SEARCH AND STATUS FILTER
+  // --------------------------------------------------
+
+  const filteredRows = useMemo(() => {
+    const normalizedSearch = String(search || "")
+      .trim()
+      .toLowerCase();
+
+    return salesOrders.filter((row) => {
+      // SEARCH
+
+      const matchesSearch =
+        !normalizedSearch ||
+        String(row.so_no || "").toLowerCase().includes(normalizedSearch) ||
+        String(row.customer || "").toLowerCase().includes(normalizedSearch) ||
+        String(row.product_name || "").toLowerCase().includes(normalizedSearch) ||
+        String(row.skucode || "").toLowerCase().includes(normalizedSearch);
+
+      if (!matchesSearch) return false;
+
+      // STATUS
+
+      const orderStatus = String(row.status || "")
+        .trim()
+        .toLowerCase();
+
+      if (status === "Pending") {
+        if (orderStatus === "completed") return false;
+      }
+
+      if (status === "Completed") {
+        if (orderStatus !== "completed") return false;
+      }
+
+      return true;
+    });
+  }, [salesOrders, search, status]);
 
   // --------------------------------------------------
   // EDIT
@@ -95,273 +312,8 @@ const salesOrders = Array.isArray(salesOrdersResponse)
     setEditOpen(false);
     setSelectedOrder(null);
 
-    // Refresh only after successful edit
-    dispatch(fetchSalesOrders());
-  }, [dispatch]);
-
-  // --------------------------------------------------
-  // CUSTOMERS
-  // --------------------------------------------------
-
-  const customers = useMemo(() => {
-    const customerSet = new Set();
-
-    for (const item of salesOrders) {
-      if (item?.customer) {
-        customerSet.add(item.customer);
-      }
-    }
-
-    return ["All", ...customerSet];
-  }, [salesOrders]);
-
-  // --------------------------------------------------
-  // KPI
-  // --------------------------------------------------
-
-  const summary = useMemo(() => {
-    let pending = 0;
-    let completed = 0;
-    let cancelled = 0;
-
-    for (const item of salesOrders) {
-      const productionStatus = String(item.productionstatus || "")
-        .trim()
-        .toLowerCase();
-
-      const dispatchStatus = String(item.dispatchstatus || "")
-        .trim()
-        .toLowerCase();
-
-      const orderStatus = String(item.status || "")
-        .trim()
-        .toLowerCase();
-
-      if (
-        productionStatus === "pending production" ||
-        dispatchStatus === "pending dispatch"
-      ) {
-        pending++;
-      }
-
-      if (productionStatus === "completed" && dispatchStatus === "dispatched") {
-        completed++;
-      }
-
-      if (orderStatus === "cancelled") {
-        cancelled++;
-      }
-    }
-
-    return {
-      total: salesOrders.length,
-      pending,
-      completed,
-      cancelled,
-    };
-  }, [salesOrders]);
-
-  // --------------------------------------------------
-  // FILTER
-  // --------------------------------------------------
-
- 
-const filteredRows = useMemo(() => {
-  const normalizedSearch = String(search || "")
-    .trim()
-    .toLowerCase();
-
-  const normalizedCustomer = String(customer || "")
-    .trim()
-    .toLowerCase();
-
-  const normalizedDivision = String(division || "")
-    .trim()
-    .toLowerCase();
-
-  return salesOrders.filter((row) => {
-    // ==========================================
-    // SEARCH
-    // ==========================================
-
-    const matchesSearch =
-      !normalizedSearch ||
-      String(row.so_no || "")
-        .toLowerCase()
-        .includes(normalizedSearch) ||
-      String(row.customer || "")
-        .toLowerCase()
-        .includes(normalizedSearch) ||
-      String(row.product_name || "")
-        .toLowerCase()
-        .includes(normalizedSearch);
-
-    if (!matchesSearch) return false;
-
-    // ==========================================
-    // STATUS
-    // ==========================================
-
-    const productionStatus = String(row.status || "")
-      .trim()
-      .toLowerCase();
-
-    const dispatchedQty = Number(row.dispatched_qty || 0);
-    const orderQtyMeter = Number(row.so_qty_in_meter || 0);
-
-    let dispatchStatus = "pending dispatch";
-
-    if (orderQtyMeter > 0 && dispatchedQty >= orderQtyMeter) {
-      dispatchStatus = "dispatched";
-    } else if (dispatchedQty > 0) {
-      dispatchStatus = "partially dispatched";
-    }
-
-    const orderStatus = String(row.status || "")
-      .trim()
-      .toLowerCase();
-
-    if (status === "Pending") {
-      const isPending =
-        productionStatus === "pending production" ||
-        dispatchStatus === "pending dispatch";
-
-      if (!isPending) return false;
-    }
-
-    if (status === "Completed") {
-      const isCompleted =
-        productionStatus === "completed" &&
-        dispatchStatus === "dispatched";
-
-      if (!isCompleted) return false;
-    }
-
-    if (status === "Cancelled") {
-      if (orderStatus !== "cancelled") return false;
-    }
-
-    // ==========================================
-    // CUSTOMER
-    // ==========================================
-
-    if (
-      normalizedCustomer !== "all" &&
-      String(row.customer || "")
-        .trim()
-        .toLowerCase() !== normalizedCustomer
-    ) {
-      return false;
-    }
-
-    // ==========================================
-    // DIVISION
-    // ==========================================
-
-    if (
-      normalizedDivision !== "all" &&
-      String(row.division || "")
-        .trim()
-        .toLowerCase() !== normalizedDivision
-    ) {
-      return false;
-    }
-
-    // ==========================================
-    // DATE FILTER
-    // ==========================================
-
-    if (dateFilter !== "All") {
-      const rawDate = row.order_date;
-
-      if (!rawDate) {
-        return false;
-      }
-
-      const rowDate = new Date(rawDate);
-
-      if (Number.isNaN(rowDate.getTime())) {
-        return false;
-      }
-
-      // Normalize order date to local midnight
-      rowDate.setHours(0, 0, 0, 0);
-
-      // Today
-      const today = new Date();
-      today.setHours(0, 0, 0, 0);
-
-      // ==========================================
-      // TODAY
-      // ==========================================
-
-      if (dateFilter === "Today") {
-        if (rowDate.getTime() !== today.getTime()) {
-          return false;
-        }
-      }
-
-      // ==========================================
-      // THIS WEEK
-      // ==========================================
-
-      if (dateFilter === "This Week") {
-        const weekStart = new Date(today);
-
-        // Sunday = 0
-        weekStart.setDate(
-          today.getDate() - today.getDay()
-        );
-
-        weekStart.setHours(0, 0, 0, 0);
-
-        const weekEnd = new Date(weekStart);
-
-        weekEnd.setDate(
-          weekStart.getDate() + 6
-        );
-
-        weekEnd.setHours(23, 59, 59, 999);
-
-        if (rowDate < weekStart || rowDate > weekEnd) {
-          return false;
-        }
-      }
-
-      // ==========================================
-      // THIS MONTH
-      // ==========================================
-
-      if (dateFilter === "This Month") {
-        if (
-          rowDate.getMonth() !== today.getMonth() ||
-          rowDate.getFullYear() !== today.getFullYear()
-        ) {
-          return false;
-        }
-      }
-    }
-
-    return true;
-  });
-}, [
-  salesOrders,
-  search,
-  status,
-  customer,
-  division,
-  dateFilter,
-]);
-
-
-
-  // --------------------------------------------------
-  // REFRESH
-  // --------------------------------------------------
-
-  const handleRefresh = useCallback(() => {
-    dispatch(fetchSalesOrders());
-  }, [dispatch]);
+    loadSalesOrders(appliedFilters);
+  }, [loadSalesOrders, appliedFilters]);
 
   // --------------------------------------------------
   // PRINT
@@ -371,31 +323,24 @@ const filteredRows = useMemo(() => {
     window.print();
   }, []);
 
+  // --------------------------------------------------
+  // UI
+  // --------------------------------------------------
+
   return (
     <Box
       sx={{
-        p: {
-          xs: 2,
-          md: 3,
-        },
+        p: { xs: 2, md: 3 },
         bgcolor: "#f5f7fb",
         minHeight: "100vh",
       }}
     >
-      {/* =========================================
-          HEADER
-      ========================================= */}
+      {/* HEADER */}
 
       <Stack
-        direction={{
-          xs: "column",
-          md: "row",
-        }}
+        direction={{ xs: "column", md: "row" }}
         justifyContent="space-between"
-        alignItems={{
-          xs: "stretch",
-          md: "center",
-        }}
+        alignItems={{ xs: "stretch", md: "center" }}
         spacing={2}
         mb={3}
       >
@@ -429,12 +374,10 @@ const filteredRows = useMemo(() => {
         </Stack>
       </Stack>
 
-      {/* =========================================
-          KPI CARDS
-      ========================================= */}
+      {/* KPI CARDS */}
 
       <Grid container spacing={2} mb={3}>
-        <Grid item xs={12} sm={6} md={3}>
+        <Grid item xs={12} sm={6} md={4}>
           <Card>
             <CardContent>
               <Stack
@@ -458,7 +401,7 @@ const filteredRows = useMemo(() => {
           </Card>
         </Grid>
 
-        <Grid item xs={12} sm={6} md={3}>
+        <Grid item xs={12} sm={6} md={4}>
           <Card>
             <CardContent>
               <Stack
@@ -468,7 +411,7 @@ const filteredRows = useMemo(() => {
               >
                 <Box>
                   <Typography variant="body2" color="text.secondary">
-                    Pending
+                    Pending Orders
                   </Typography>
 
                   <Typography variant="h4" fontWeight={700}>
@@ -482,7 +425,7 @@ const filteredRows = useMemo(() => {
           </Card>
         </Grid>
 
-        <Grid item xs={12} sm={6} md={3}>
+        <Grid item xs={12} sm={6} md={4}>
           <Card>
             <CardContent>
               <Stack
@@ -492,7 +435,7 @@ const filteredRows = useMemo(() => {
               >
                 <Box>
                   <Typography variant="body2" color="text.secondary">
-                    Completed
+                    Completed Orders
                   </Typography>
 
                   <Typography variant="h4" fontWeight={700}>
@@ -505,79 +448,37 @@ const filteredRows = useMemo(() => {
             </CardContent>
           </Card>
         </Grid>
-
-        <Grid item xs={12} sm={6} md={3}>
-          <Card>
-            <CardContent>
-              <Stack
-                direction="row"
-                justifyContent="space-between"
-                alignItems="center"
-              >
-                <Box>
-                  <Typography variant="body2" color="text.secondary">
-                    Cancelled
-                  </Typography>
-
-                  <Typography variant="h4" fontWeight={700}>
-                    {summary.cancelled}
-                  </Typography>
-                </Box>
-
-                <CancelIcon />
-              </Stack>
-            </CardContent>
-          </Card>
-        </Grid>
       </Grid>
 
-      {/* =========================================
-          FILTERS
-      ========================================= */}
+      {/* SERVER SIDE FILTERS */}
 
-      <Paper
-        sx={{
-          p: 2,
-          mb: 3,
-        }}
-      >
+      <Paper sx={{ p: 2, mb: 3 }}>
+        <Typography variant="subtitle1" fontWeight={700} mb={2}>
+          Order Filters
+        </Typography>
+
         <Grid container spacing={2} alignItems="center">
-          <Grid item xs={12} md={3}>
+          <Grid item xs={12} sm={6} md={2}>
             <TextField
               fullWidth
               size="small"
-              label="Search"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
+              type="date"
+              label="Start Date"
+              value={startDate}
+              onChange={(e) => setStartDate(e.target.value)}
+              InputLabelProps={{ shrink: true }}
             />
           </Grid>
 
           <Grid item xs={12} sm={6} md={2}>
             <TextField
-              select
               fullWidth
               size="small"
-              label="Status"
-              value={status}
-              onChange={(e) => setStatus(e.target.value)}
-            >
-              <MenuItem value="All">All</MenuItem>
-
-              <MenuItem value="Pending">Pending</MenuItem>
-
-              <MenuItem value="Completed">Completed</MenuItem>
-            </TextField>
-          </Grid>
-
-          <Grid item xs={12} sm={6} md={2}>
-            <Autocomplete
-              size="small"
-              options={customers}
-              value={customer}
-              onChange={(_, value) => setCustomer(value || "All")}
-              renderInput={(params) => (
-                <TextField {...params} label="Customer" />
-              )}
+              type="date"
+              label="End Date"
+              value={endDate}
+              onChange={(e) => setEndDate(e.target.value)}
+              InputLabelProps={{ shrink: true }}
             />
           </Grid>
 
@@ -590,48 +491,104 @@ const filteredRows = useMemo(() => {
               value={division}
               onChange={(e) => setDivision(e.target.value)}
             >
-              <MenuItem value="All">All</MenuItem>
-
+              <MenuItem value="ALL">All Divisions</MenuItem>
               <MenuItem value="WOVEN">WOVEN</MenuItem>
-
               <MenuItem value="CROCHET">CROCHET</MenuItem>
             </TextField>
           </Grid>
 
-          <Grid item xs={12} sm={6} md={2}>
+          <Grid item xs={12} sm={6} md={3}>
+            <Autocomplete
+              size="small"
+              options={customers}
+              value={customer}
+              onChange={(_, value) => setCustomer(value || "ALL")}
+              renderInput={(params) => (
+                <TextField {...params} label="Customer" />
+              )}
+            />
+          </Grid>
+
+          <Grid item xs={12} sm={6} md={3}>
+            <Stack direction="row" spacing={1}>
+              <Button
+                fullWidth
+                variant="contained"
+                onClick={handleApplyFilters}
+                disabled={loading}
+              >
+                Apply
+              </Button>
+
+              <Button
+                fullWidth
+                variant="outlined"
+                onClick={handleResetFilters}
+                disabled={loading}
+              >
+                Reset
+              </Button>
+            </Stack>
+          </Grid>
+        </Grid>
+      </Paper>
+
+      {/* CLIENT SIDE FILTERS */}
+
+      <Paper sx={{ p: 2, mb: 3 }}>
+        <Typography variant="subtitle1" fontWeight={700} mb={2}>
+          Search & View
+        </Typography>
+
+        <Grid container spacing={2} alignItems="center">
+          <Grid item xs={12} sm={6} md={5}>
+            <TextField
+              fullWidth
+              size="small"
+              label="Search SO / Customer / Product / SKU"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
+          </Grid>
+
+          <Grid item xs={12} sm={6} md={3}>
             <TextField
               select
               fullWidth
               size="small"
-              label="Date"
-              value={dateFilter}
-              onChange={(e) => setDateFilter(e.target.value)}
+              label="Status"
+              value={status}
+              onChange={(e) => setStatus(e.target.value)}
             >
-              <MenuItem value="All">All</MenuItem>
-
-              <MenuItem value="Today">Today</MenuItem>
-
-              <MenuItem value="This Week">This Week</MenuItem>
-
-              <MenuItem value="This Month">This Month</MenuItem>
+              <MenuItem value="All">All Status</MenuItem>
+              <MenuItem value="Pending">Pending</MenuItem>
+              <MenuItem value="Completed">Completed</MenuItem>
             </TextField>
           </Grid>
 
-          <Grid item xs={12} md={1}>
+          <Grid item xs={12} sm={6} md={2}>
             <Button
               fullWidth
               variant="outlined"
               onClick={() => setTable((prev) => !prev)}
             >
-              {isTable ? "Cards" : "Table"}
+              {isTable ? "Cards View" : "Table View"}
             </Button>
+          </Grid>
+
+          <Grid item xs={12} sm={6} md={2}>
+            <Typography
+              variant="body2"
+              color="text.secondary"
+              textAlign="center"
+            >
+              Showing {filteredRows.length} rows
+            </Typography>
           </Grid>
         </Grid>
       </Paper>
 
-      {/* =========================================
-          RESULTS
-      ========================================= */}
+      {/* RESULTS */}
 
       <Box
         className="sales-order-print-area"
@@ -641,7 +598,10 @@ const filteredRows = useMemo(() => {
         }}
       >
         {isTable ? (
-          <SalesOrderTable rows={filteredRows} loading={loading} />
+          <SalesOrderTable
+            rows={filteredRows}
+            loading={loading}
+          />
         ) : (
           <SalesOrderCards
             rows={filteredRows}
@@ -651,11 +611,7 @@ const filteredRows = useMemo(() => {
         )}
       </Box>
 
-      {/* =========================================
-          PRINT COMPONENT
-          IMPORTANT:
-          Do NOT render on normal page load
-      ========================================= */}
+      {/* PRINT */}
 
       <Box className="sales-order-print-only">
         <SalesOrderPrint
@@ -665,20 +621,16 @@ const filteredRows = useMemo(() => {
         />
       </Box>
 
-      {/* =========================================
-          EDIT
-      ========================================= */}
-{
-  String(role).trim().toLowerCase() === "supervisor" && (
-    <EditSalesOrderDialog
-        open={editOpen}
-        row={selectedOrder}
-        onClose={handleEditClose}
-        onSuccess={handleEditSuccess}
-      />
-  )
-}
-  
+      {/* EDIT */}
+
+      {String(role || "").trim().toLowerCase() === "supervisor" && (
+        <EditSalesOrderDialog
+          open={editOpen}
+          row={selectedOrder}
+          onClose={handleEditClose}
+          onSuccess={handleEditSuccess}
+        />
+      )}
     </Box>
   );
 };

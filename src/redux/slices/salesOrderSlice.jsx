@@ -12,9 +12,9 @@ import {
 
 export const fetchSalesOrders = createAsyncThunk(
   "salesOrders/fetchAll",
-  async (_, { rejectWithValue }) => {
+  async (filters={}, { rejectWithValue }) => {
     try {
-      const res = await getSalesOrders();
+      const res = await getSalesOrders(filters);
       return res;
     } catch (error) {
       return rejectWithValue(
