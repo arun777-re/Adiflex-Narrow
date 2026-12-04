@@ -48,17 +48,20 @@ const CancelSalesOrderDialog = ({
 const handleConfirm = () => {
   const payload = {
     sales_items_id: row.sales_items_id,
+
     cancellationType:
       Number(cancelledQtyMeter) === orderQty ? "FULL" : "PARTIAL",
+
     reasonCode: reasonCode.trim(),
     reason: reason.trim(),
     remarks: remarks.trim(),
+
     items: [
       {
-        salesItemId: Number(row.sales_items_id ?? row.id),
+        salesItemId: Number(row.sales_items_id),
         cancelledQtyMeter: Number(cancelledQtyMeter),
-        salesOrderId:Number(row.id),
-        cancelled_by:String(row.cancelledBy).trim()
+        salesOrderId: Number(row.id),
+        cancelled_by: cancelledBy.trim().toUpperCase(),
       },
     ],
   };
@@ -199,7 +202,7 @@ const handleConfirm = () => {
             minRows={2}
             value={cancelledBy}
             onChange={(e) => setCancelledBy(e.target.value)}
-            placeholder="Enter cancellation reason"
+            placeholder="Enter name of the person cancelling the order"
             disabled={loading}
           />
 

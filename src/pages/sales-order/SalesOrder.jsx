@@ -259,40 +259,50 @@ const SalesOrder = () => {
   // CLIENT SIDE SEARCH AND STATUS FILTER
   // --------------------------------------------------
 
-  const filteredRows = useMemo(() => {
-    const normalizedSearch = String(search || "")
+const filteredRows = useMemo(() => {
+  const normalizedSearch = String(search || "")
+    .trim()
+    .toLowerCase();
+
+  return salesOrders.filter((row) => {
+    // SEARCH: SO / Customer / Product / SKU / Received By / Route
+    const searchableFields = [
+      row.so_no,
+      row.customer,
+      row.product_name,
+      row.skucode,
+      row.order_received_by,
+      row.route,
+    ];
+
+    const matchesSearch =
+      !normalizedSearch ||
+      searchableFields.some((field) =>
+        String(field || "")
+          .trim()
+          .toLowerCase()
+          .includes(normalizedSearch)
+      );
+
+    if (!matchesSearch) return false;
+
+    // STATUS FILTER
+    const orderStatus = String(row.status || "")
       .trim()
       .toLowerCase();
 
-    return salesOrders.filter((row) => {
-      // SEARCH
+    if (status === "Pending" && orderStatus === "completed") {
+      return false;
+    }
 
-      const matchesSearch =
-        !normalizedSearch ||
-        String(row.so_no || "").toLowerCase().includes(normalizedSearch) ||
-        String(row.customer || "").toLowerCase().includes(normalizedSearch) ||
-        String(row.product_name || "").toLowerCase().includes(normalizedSearch) ||
-        String(row.skucode || "").toLowerCase().includes(normalizedSearch);
+    if (status === "Completed" && orderStatus !== "completed") {
+      return false;
+    }
 
-      if (!matchesSearch) return false;
+    return true;
+  });
+}, [salesOrders, search, status]);
 
-      // STATUS
-
-      const orderStatus = String(row.status || "")
-        .trim()
-        .toLowerCase();
-
-      if (status === "Pending") {
-        if (orderStatus === "completed") return false;
-      }
-
-      if (status === "Completed") {
-        if (orderStatus !== "completed") return false;
-      }
-
-      return true;
-    });
-  }, [salesOrders, search, status]);
 
   // --------------------------------------------------
   // EDIT

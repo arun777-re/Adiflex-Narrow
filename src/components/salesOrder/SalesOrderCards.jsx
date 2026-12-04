@@ -21,6 +21,7 @@ import CancelSalesOrderDialog from "./CancelSalesOrderDialog";
 import {
   cancelSalesOrder,
   fetchSalesOrders,
+  clearCancellationState
 } from "../../redux/slices/salesOrderSlice.jsx";
 
 const SalesOrderCards = ({
@@ -35,7 +36,7 @@ const SalesOrderCards = ({
   const [selectedOrder, setSelectedOrder] = useState(null);
 
   const cancellationLoading = useSelector(
-    (state) => state.salesOrder?.cancellationLoading
+    (state) => state.salesOrder?.loading
   );
 
   const totalPages = Math.ceil(rows.length / rowsPerPage);

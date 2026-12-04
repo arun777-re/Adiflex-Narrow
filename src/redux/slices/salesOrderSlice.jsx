@@ -95,11 +95,17 @@ const salesOrderSlice = createSlice({
 
   initialState,
 
-  reducers: {
-    clearSalesError(state) {
-      state.error = null;
-    },
+reducers: {
+  clearSalesError(state) {
+    state.error = null;
   },
+
+  clearCancellationState(state) {
+    state.cancellationError = null;
+    state.cancellationSuccess = null;
+    state.loading = false;
+  },
+},
 
   extraReducers: (builder) => {
     builder
@@ -187,6 +193,7 @@ const salesOrderSlice = createSlice({
   },
 });
 
-export const { clearSalesError } = salesOrderSlice.actions;
+
+export const { clearSalesError,clearCancellationState } = salesOrderSlice.actions;
 
 export default salesOrderSlice.reducer;

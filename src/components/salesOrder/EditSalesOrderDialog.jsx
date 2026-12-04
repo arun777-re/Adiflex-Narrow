@@ -158,8 +158,8 @@ const EditSalesOrderDialog = ({ open, row, onClose, onSuccess }) => {
     // -------------------------------------------------------
     // Build payload
     // -------------------------------------------------------
-
     const payload = {
+      sales_items_id:row.sales_items_id,
       soQty: Number(formData.soQty),
 
       rate: formData.rate === "" ? 0 : Number(formData.rate),
