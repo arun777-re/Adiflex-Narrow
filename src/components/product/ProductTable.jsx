@@ -92,7 +92,7 @@ const ProductTable = () => {
   const updatedBy = authUser?.name ?? "";
 
   // Only dispatch can edit products
-  const canEditProduct = role === "dispatch";
+  const canEditProduct = role === "dispatch" || role === "supervisor" || role === "admin";
 
   // =====================================================
   // PRODUCT REDUX STATE
