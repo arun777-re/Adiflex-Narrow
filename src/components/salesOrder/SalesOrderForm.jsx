@@ -62,6 +62,7 @@ const SalesOrderForm = () => {
       orderReceivedBy: user?.user?.name || "",
       route: "",
       partyPO: "",
+      remarks: "",
       products: [
         {
           product: "",
@@ -689,6 +690,26 @@ const SalesOrderForm = () => {
               {...register("orderReceivedBy", {
                 required: "Order Received By is required",
               })}
+            />
+          </Grid>
+          {/* REMARKS */}
+
+          <Grid size={12}>
+            <TextField
+              fullWidth
+              multiline
+              rows={3}
+              label="Remarks"
+              placeholder="Enter order remarks..."
+              inputProps={{ maxLength: 400 }}
+              {...register("remarks", {
+                maxLength: {
+                  value: 400,
+                  message: "Remarks cannot exceed 400 characters",
+                },
+              })}
+              error={!!errors.remarks}
+              helperText={errors.remarks?.message || "Maximum 400 characters"}
             />
           </Grid>
         </Grid>

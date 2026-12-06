@@ -310,6 +310,11 @@ const DispatchTable = ({ rows = [], loading = false }) => {
         headerName: "Reserved At",
         width: 170,
       },
+      {
+        field: "remarks",
+        headerName: "Remarks",
+        width: 170,
+      },
     ],
     [selectedIds]
   );
