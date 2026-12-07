@@ -63,6 +63,7 @@ const EditSalesOrderDialog = ({ open, row, onClose, onSuccess }) => {
     route: "",
     skucode: "",
     orderReceivedBy: "",
+    remarks:""
   });
 
   const [saving, setSaving] = useState(false);
@@ -99,6 +100,7 @@ const EditSalesOrderDialog = ({ open, row, onClose, onSuccess }) => {
 
       skucode: row.skucode ?? "",
       orderReceivedBy: row.order_received_by ?? "",
+      remarks: row.remarks ?? "",
     });
 
     setError("");
@@ -183,6 +185,7 @@ const EditSalesOrderDialog = ({ open, row, onClose, onSuccess }) => {
 
       skucode: formData.skucode?.trim() || "",
       orderReceivedBy: formData.orderReceivedBy?.trim() || "",
+      remarks: formData.remarks?.trim() || "",
     };
 
     try {
@@ -500,6 +503,19 @@ const EditSalesOrderDialog = ({ open, row, onClose, onSuccess }) => {
                 onChange={handleChange}
                 size="small"
                 placeholder="Enter employee name"
+              />
+            </Grid>
+            {/* remarks */}
+
+            <Grid item xs={12} sm={6}>
+              <TextField
+                fullWidth
+                label="Remarks"
+                name="remarks"
+                value={formData.remarks}
+                onChange={handleChange}
+                size="small"
+                placeholder="Enter remarks"
               />
             </Grid>
           </Grid>
