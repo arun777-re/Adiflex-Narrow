@@ -62,6 +62,7 @@ const EditSalesOrderDialog = ({ open, row, onClose, onSuccess }) => {
     billinglocation: "",
     route: "",
     skucode: "",
+    orderReceivedBy: "",
   });
 
   const [saving, setSaving] = useState(false);
@@ -97,6 +98,7 @@ const EditSalesOrderDialog = ({ open, row, onClose, onSuccess }) => {
       route: row.route ?? "",
 
       skucode: row.skucode ?? "",
+      orderReceivedBy: row.order_received_by ?? "",
     });
 
     setError("");
@@ -159,7 +161,7 @@ const EditSalesOrderDialog = ({ open, row, onClose, onSuccess }) => {
     // Build payload
     // -------------------------------------------------------
     const payload = {
-      sales_items_id:row.sales_items_id,
+      sales_items_id: row.sales_items_id,
       soQty: Number(formData.soQty),
 
       rate: formData.rate === "" ? 0 : Number(formData.rate),
@@ -180,6 +182,7 @@ const EditSalesOrderDialog = ({ open, row, onClose, onSuccess }) => {
       route: formData.route?.trim() || "",
 
       skucode: formData.skucode?.trim() || "",
+      orderReceivedBy: formData.orderReceivedBy?.trim() || "",
     };
 
     try {
@@ -484,6 +487,19 @@ const EditSalesOrderDialog = ({ open, row, onClose, onSuccess }) => {
                 value={formData.route}
                 onChange={handleChange}
                 size="small"
+              />
+            </Grid>
+            {/* ORDER RECEIVED BY */}
+
+            <Grid item xs={12} sm={6}>
+              <TextField
+                fullWidth
+                label="Order Received By"
+                name="orderReceivedBy"
+                value={formData.orderReceivedBy}
+                onChange={handleChange}
+                size="small"
+                placeholder="Enter employee name"
               />
             </Grid>
           </Grid>
