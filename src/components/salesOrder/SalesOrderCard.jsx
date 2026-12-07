@@ -408,6 +408,9 @@ const SalesOrderCard = ({ row, onEdit, onCancel }) => {
           <Grid item xs={6}>
             <InfoItem label="Billing Location" value={row?.billing_location} />
           </Grid>
+          <Grid item xs={6}>
+            <InfoItem label="Remarks" value={row?.remarks} />
+          </Grid>
         </Grid>
       </CardContent>
 
