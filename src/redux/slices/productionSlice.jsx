@@ -11,6 +11,7 @@ import {
   getAllQualityProduction,
   getAllPackingProduction,
   getCompletedPendingOrders,
+  addMachineNumber,
 } from "../../services/productionApi";
 
 // fetch production orders by process
@@ -200,6 +201,18 @@ export const getallCycleCompletedPending = createAsyncThunk(
   },
 );
 
+export const addMachineNo = createAsyncThunk(
+  "/production/add-machine-no",
+  async ({ machineNo, productionId }, { rejectWithValue }) => {
+    try {
+      const res = await addMachineNumber({ machineNo, productionId });
+      return res;
+    } catch (error) {
+      return rejectWithValue(error.response?.data?.message || error.message);
+    }
+  },
+);
+
 // =====================================================
 // INITIAL STATE
 // =====================================================
@@ -215,7 +228,9 @@ const initialState = {
   error: null,
   qualitySuprvsrProduction: [],
   packingSuprvsrProduction: [],
-  cycleCompletedPending:[]
+  cycleCompletedPending: [],
+  machineUpdating: false,
+  machineError: null,
 };
 
 // =====================================================
@@ -477,7 +492,34 @@ const productionSlice = createSlice({
 
           state.error = action.payload;
         },
-      );
+      )
+      .addCase(addMachineNo.pending, (state) => {
+        state.machineUpdating = true;
+        state.machineError = null;
+      })
+
+      .addCase(addMachineNo.fulfilled, (state, action) => {
+        state.machineUpdating = false;
+
+        const updatedProduction = action.payload;
+
+        // Existing production list update
+        if (Array.isArray(state.productions)) {
+          state.productions = state.productions.map((item) =>
+            Number(item.id) === Number(updatedProduction.id)
+              ? {
+                  ...item,
+                  machine_no: updatedProduction.machine_no,
+                }
+              : item,
+          );
+        }
+      })
+
+      .addCase(addMachineNo.rejected, (state, action) => {
+        state.machineUpdating = false;
+        state.machineError = action.payload;
+      });
   },
 });
 

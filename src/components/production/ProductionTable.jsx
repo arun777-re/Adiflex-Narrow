@@ -4,6 +4,7 @@ import { useSelector, useDispatch } from "react-redux";
 import {
   addCommitedDateToOrder,
   getAllProductions,
+  addMachineNo,
 } from "../../redux/slices/productionSlice";
 
 import {
@@ -15,6 +16,10 @@ import {
   TextField,
   MenuItem,
   InputAdornment,
+  Dialog,
+  DialogTitle,
+  DialogContent,
+  DialogActions,
 } from "@mui/material";
 
 import SearchIcon from "@mui/icons-material/Search";
@@ -57,6 +62,10 @@ const ProductionTable = ({ rows = [], loading = false }) => {
   const [productFilter, setProductFilter] = useState("all");
   const [statusFilter, setStatusFilter] = useState("all");
   const [quickFilter, setQuickFilter] = useState("all");
+  const [machineDialogOpen, setMachineDialogOpen] = useState(false);
+  const [selectedMachineRow, setSelectedMachineRow] = useState(null);
+  const [machineNo, setMachineNo] = useState("");
+  const [machineSaving, setMachineSaving] = useState(false);
 
   const userRole = String(user?.role || user?.roleName || user?.role_name || "")
     .trim()
@@ -238,6 +247,66 @@ const ProductionTable = ({ rows = [], loading = false }) => {
     [dispatch, user],
   );
 
+  const canManageMachine =
+    userRole === "admin" || allowedProcessesSet.has("MACHINE");
+
+  const handleOpenMachineDialog = useCallback((row) => {
+    setSelectedMachineRow(row);
+    setMachineNo(row.machine_no || "");
+    setMachineDialogOpen(true);
+  }, []);
+
+  const handleCloseMachineDialog = useCallback(() => {
+    if (machineSaving) return;
+
+    setMachineDialogOpen(false);
+    setSelectedMachineRow(null);
+    setMachineNo("");
+  }, [machineSaving]);
+
+  const handleSaveMachine = async () => {
+    const trimmedMachineNo = machineNo.trim();
+
+    if (!trimmedMachineNo) {
+      toast.error("Please enter machine number");
+      return;
+    }
+
+    if (!selectedMachineRow?.production_id) {
+      toast.error("Production ID is missing");
+      return;
+    }
+
+    try {
+      setMachineSaving(true);
+
+      const result = await dispatch(
+        addMachineNo({
+          productionId: selectedMachineRow.production_id,
+          machineNo: trimmedMachineNo,
+        }),
+      ).unwrap();
+
+      toast.success("Machine number updated successfully");
+
+      setMachineDialogOpen(false);
+      setSelectedMachineRow(null);
+      setMachineNo("");
+
+      await dispatch(getAllProductions(selectedMachineRow.division)).unwrap();
+    } catch (error) {
+      console.error("Machine update error:", error);
+
+      toast.error(
+        typeof error === "string"
+          ? error
+          : error?.message || "Failed to update machine number",
+      );
+    } finally {
+      setMachineSaving(false);
+    }
+  };
+
   const handleProcessAction = useCallback((row, action, process) => {
     setSelectedOrder({
       ...row,
@@ -260,6 +329,29 @@ const ProductionTable = ({ rows = [], loading = false }) => {
         field: "so_no",
         headerName: "SO No",
         width: 130,
+      },
+      {
+        field: "machine_no",
+        headerName: "Machine No",
+        width: 210,
+        sortable: false,
+        renderCell: (params) => (
+          <Stack direction="row" spacing={1} alignItems="center">
+            <Typography variant="body2" fontWeight={600}>
+              {params.row.machine_no || "Not Assigned"}
+            </Typography>
+
+            {canManageMachine && (
+              <Button
+                size="small"
+                variant="outlined"
+                onClick={() => handleOpenMachineDialog(params.row)}
+              >
+                {params.row.machine_no ? "Edit" : "Add"}
+              </Button>
+            )}
+          </Stack>
+        ),
       },
       {
         field: "created_at",
@@ -698,6 +790,55 @@ const ProductionTable = ({ rows = [], loading = false }) => {
           ]}
         />
       </Box>
+      <Dialog
+        open={machineDialogOpen}
+        onClose={handleCloseMachineDialog}
+        fullWidth
+        maxWidth="xs"
+      >
+        <DialogTitle fontWeight={700}>
+          {selectedMachineRow?.machine_no
+            ? "Update Machine Number"
+            : "Assign Machine Number"}
+        </DialogTitle>
+
+        <DialogContent>
+          <Stack spacing={2} sx={{ mt: 1 }}>
+            <Typography variant="body2" color="text.secondary">
+              Production: {selectedMachineRow?.cycle_id || "-"}
+            </Typography>
+
+            <TextField
+              fullWidth
+              autoFocus
+              label="Machine Number"
+              placeholder="Example: MACHINE-01"
+              value={machineNo}
+              onChange={(event) => setMachineNo(event.target.value)}
+              size="small"
+              disabled={machineSaving}
+            />
+          </Stack>
+        </DialogContent>
+
+        <DialogActions sx={{ px: 3, pb: 2 }}>
+          <Button
+            color="inherit"
+            onClick={handleCloseMachineDialog}
+            disabled={machineSaving}
+          >
+            Cancel
+          </Button>
+
+          <Button
+            variant="contained"
+            onClick={handleSaveMachine}
+            disabled={machineSaving || !machineNo.trim()}
+          >
+            {machineSaving ? "Saving..." : "Save Machine"}
+          </Button>
+        </DialogActions>
+      </Dialog>
 
       <UpdateProductionDialog
         open={open}

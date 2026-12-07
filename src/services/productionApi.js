@@ -164,3 +164,9 @@ export const completeQualityWithWastage =
 const response = await api.get(`/production/completed-pending/${division}`);
 return response.data;
   }
+  export const addMachineNumber = async({machineNo,productionId})=>{
+const response = await api.patch(`/production/${productionId}/machine`,{
+  machineNo
+});
+return response.data;
+  }
