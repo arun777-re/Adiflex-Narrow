@@ -260,12 +260,9 @@ const SalesOrder = () => {
   // --------------------------------------------------
 
 const filteredRows = useMemo(() => {
-  const normalizedSearch = String(search || "")
-    .trim()
-    .toLowerCase();
+  const normalizedSearch = String(search || "").trim().toLowerCase();
 
   return salesOrders.filter((row) => {
-    // SEARCH: SO / Customer / Product / SKU / Received By / Route
     const searchableFields = [
       row.so_no,
       row.customer,
@@ -278,26 +275,20 @@ const filteredRows = useMemo(() => {
     const matchesSearch =
       !normalizedSearch ||
       searchableFields.some((field) =>
-        String(field || "")
-          .trim()
-          .toLowerCase()
-          .includes(normalizedSearch)
+        String(field || "").trim().toLowerCase().includes(normalizedSearch)
       );
 
     if (!matchesSearch) return false;
 
-    // STATUS FILTER
-    const orderStatus = String(row.status || "")
-      .trim()
-      .toLowerCase();
+    // Completion based on dispatched quantity
+    const orderedQty = Number(row.so_qty_in_meter || 0);
+    const dispatchedQty = Number(row.dispatched_qty || 0);
 
-    if (status === "Pending" && orderStatus === "completed") {
-      return false;
-    }
+    const isCompleted = dispatchedQty >= orderedQty;
 
-    if (status === "Completed" && orderStatus !== "completed") {
-      return false;
-    }
+    if (status === "Completed" && !isCompleted) return false;
+
+    if (status === "Pending" && isCompleted) return false;
 
     return true;
   });
