@@ -63,7 +63,8 @@ const EditSalesOrderDialog = ({ open, row, onClose, onSuccess }) => {
     route: "",
     skucode: "",
     orderReceivedBy: "",
-    remarks:""
+    remarks: "",
+    customer: "",
   });
 
   const [saving, setSaving] = useState(false);
@@ -101,6 +102,7 @@ const EditSalesOrderDialog = ({ open, row, onClose, onSuccess }) => {
       skucode: row.skucode ?? "",
       orderReceivedBy: row.order_received_by ?? "",
       remarks: row.remarks ?? "",
+      customer: row.customer ?? "",
     });
 
     setError("");
@@ -186,6 +188,7 @@ const EditSalesOrderDialog = ({ open, row, onClose, onSuccess }) => {
       skucode: formData.skucode?.trim() || "",
       orderReceivedBy: formData.orderReceivedBy?.trim() || "",
       remarks: formData.remarks?.trim() || "",
+      customer: formData.customer?.trim() || "",
     };
 
     try {
@@ -308,10 +311,12 @@ const EditSalesOrderDialog = ({ open, row, onClose, onSuccess }) => {
             <Grid item xs={12} sm={6}>
               <TextField
                 fullWidth
-                label="Customer"
-                value={row?.customer || ""}
-                disabled
+                label="Customer / Party Name"
+                name="customer"
+                value={formData.customer}
+                onChange={handleChange}
                 size="small"
+                required
               />
             </Grid>
 
