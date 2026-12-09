@@ -218,7 +218,7 @@ const canCancel = [
           <Grid item xs={6}>
             <InfoItem
               label="Order Amount"
-              value={`₹${formatQty(row?.order_amount)}`}
+              value={`₹${formatQty(row?.amount)}`}
             />
           </Grid>
 
