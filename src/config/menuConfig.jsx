@@ -356,4 +356,24 @@ export const menuConfig = {
       icon:<AssignmentIndOutlinedIcon/>
     },
   ],
+  [ROLES.JUNIORMERCHANDISER]:[
+    {
+      id:1,
+      title:"Production Status",
+      path:"/admin-production",
+      icon:<AssignmentOutlinedIcon/>
+    },
+    {
+      id:2,
+      title:"FG Inventory",
+      path:"/inventory",
+      icon:<AssignmentIndOutlinedIcon/>
+    },
+    {
+      id:3,
+      title:"Sales Orders",
+      path:"/sales-order",
+      icon:<AssignmentIndOutlinedIcon/>
+    },
+  ],
 };

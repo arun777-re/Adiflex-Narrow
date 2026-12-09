@@ -1,4 +1,3 @@
-
 import { useEffect, useMemo, useState, useCallback } from "react";
 
 import {
@@ -78,18 +77,18 @@ const getResponseSummary = (response, rows) => {
   return {
     totalPendingOrders: Number(
       summary.total_pending_orders ??
-      response?.total_pending_orders ??
-      response?.data?.total_pending_orders ??
-      firstRow.total_pending_orders ??
-      0
+        response?.total_pending_orders ??
+        response?.data?.total_pending_orders ??
+        firstRow.total_pending_orders ??
+        0,
     ),
 
     completedOrders: Number(
       summary.completed_orders ??
-      response?.completed_orders ??
-      response?.data?.completed_orders ??
-      firstRow.completed_orders ??
-      0
+        response?.completed_orders ??
+        response?.data?.completed_orders ??
+        firstRow.completed_orders ??
+        0,
     ),
   };
 };
@@ -102,12 +101,10 @@ const SalesOrder = () => {
   const dispatch = useDispatch();
 
   const { loading, salesOrders: salesOrdersResponse } = useSelector(
-    (state) => state.salesOrder
+    (state) => state.salesOrder,
   );
 
-  const role = useSelector(
-    (state) => state.auth?.user?.user?.role
-  );
+  const role = useSelector((state) => state.auth?.user?.user?.role);
 
   // --------------------------------------------------
   // RESPONSE DATA
@@ -115,12 +112,12 @@ const SalesOrder = () => {
 
   const salesOrders = useMemo(
     () => getResponseRows(salesOrdersResponse),
-    [salesOrdersResponse]
+    [salesOrdersResponse],
   );
 
   const backendSummary = useMemo(
     () => getResponseSummary(salesOrdersResponse, salesOrders),
-    [salesOrdersResponse, salesOrders]
+    [salesOrdersResponse, salesOrders],
   );
 
   // --------------------------------------------------
@@ -144,6 +141,11 @@ const SalesOrder = () => {
   // Client-side filters
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("All");
+  const [rateAdjustmentFilter, setRateAdjustmentFilter] = useState("ALL");
+  const isJuniorMerchandiser =
+    String(role || "")
+      .trim()
+      .toLowerCase() === "juniormerchandiser";
 
   // View
   const [isTable, setTable] = useState(true);
@@ -164,10 +166,10 @@ const SalesOrder = () => {
           endDate: filters.endDate || getTodayDate(),
           division: filters.division || "ALL",
           customer: filters.customer || "ALL",
-        })
+        }),
       );
     },
-    [dispatch, appliedFilters]
+    [dispatch, appliedFilters],
   );
 
   useEffect(() => {
@@ -259,41 +261,68 @@ const SalesOrder = () => {
   // CLIENT SIDE SEARCH AND STATUS FILTER
   // --------------------------------------------------
 
-const filteredRows = useMemo(() => {
-  const normalizedSearch = String(search || "").trim().toLowerCase();
+  const filteredRows = useMemo(() => {
+    const normalizedSearch = String(search || "")
+      .trim()
+      .toLowerCase();
 
-  return salesOrders.filter((row) => {
-    const searchableFields = [
-      row.so_no,
-      row.customer,
-      row.product_name,
-      row.skucode,
-      row.order_received_by,
-      row.route,
-    ];
+    return salesOrders.filter((row) => {
+      const searchableFields = [
+        row.so_no,
+        row.customer,
+        row.product_name,
+        row.skucode,
+        row.order_received_by,
+        row.route,
+      ];
 
-    const matchesSearch =
-      !normalizedSearch ||
-      searchableFields.some((field) =>
-        String(field || "").trim().toLowerCase().includes(normalizedSearch)
-      );
+      const matchesSearch =
+        !normalizedSearch ||
+        searchableFields.some((field) =>
+          String(field || "")
+            .trim()
+            .toLowerCase()
+            .includes(normalizedSearch),
+        );
 
-    if (!matchesSearch) return false;
+      if (!matchesSearch) return false;
 
-    // Completion based on dispatched quantity
-    const orderedQty = Number(row.so_qty_in_meter || 0);
-    const dispatchedQty = Number(row.dispatched_qty || 0);
+      const isRateAdjusted =
+        row.is_rate_adjusted === true ||
+        ["true", "1", "yes"].includes(
+          String(row.is_rate_adjusted ?? "")
+            .trim()
+            .toLowerCase(),
+        );
 
-    const isCompleted = dispatchedQty >= orderedQty;
+      if (
+        isJuniorMerchandiser &&
+        rateAdjustmentFilter === "ADJUSTED" &&
+        !isRateAdjusted
+      ) {
+        return false;
+      }
 
-    if (status === "Completed" && !isCompleted) return false;
+      if (
+        isJuniorMerchandiser &&
+        rateAdjustmentFilter === "NOT_ADJUSTED" &&
+        isRateAdjusted
+      ) {
+        return false;
+      }
+      // Completion based on dispatched quantity
+      const orderedQty = Number(row.so_qty_in_meter || 0);
+      const dispatchedQty = Number(row.dispatched_qty || 0);
 
-    if (status === "Pending" && isCompleted) return false;
+      const isCompleted = dispatchedQty >= orderedQty;
 
-    return true;
-  });
-}, [salesOrders, search, status]);
+      if (status === "Completed" && !isCompleted) return false;
 
+      if (status === "Pending" && isCompleted) return false;
+
+      return true;
+    });
+  }, [salesOrders, search, status, isJuniorMerchandiser, rateAdjustmentFilter]);
 
   // --------------------------------------------------
   // EDIT
@@ -566,7 +595,22 @@ const filteredRows = useMemo(() => {
               <MenuItem value="Completed">Completed</MenuItem>
             </TextField>
           </Grid>
-
+          {isJuniorMerchandiser && (
+            <Grid item xs={12} sm={6} md={2}>
+              <TextField
+                select
+                fullWidth
+                size="small"
+                label="Rate Adjustment"
+                value={rateAdjustmentFilter}
+                onChange={(e) => setRateAdjustmentFilter(e.target.value)}
+              >
+                <MenuItem value="ALL">All</MenuItem>
+                <MenuItem value="ADJUSTED">Rate Adjusted</MenuItem>
+                <MenuItem value="NOT_ADJUSTED">Not Adjusted</MenuItem>
+              </TextField>
+            </Grid>
+          )}
           <Grid item xs={12} sm={6} md={2}>
             <Button
               fullWidth
@@ -599,10 +643,7 @@ const filteredRows = useMemo(() => {
         }}
       >
         {isTable ? (
-          <SalesOrderTable
-            rows={filteredRows}
-            loading={loading}
-          />
+          <SalesOrderTable rows={filteredRows} loading={loading} />
         ) : (
           <SalesOrderCards
             rows={filteredRows}
@@ -624,14 +665,19 @@ const filteredRows = useMemo(() => {
 
       {/* EDIT */}
 
-      {String(role || "").trim().toLowerCase() === "supervisor" && (
-        <EditSalesOrderDialog
-          open={editOpen}
-          row={selectedOrder}
-          onClose={handleEditClose}
-          onSuccess={handleEditSuccess}
-        />
-      )}
+      {String(role || "")
+        .trim()
+        .toLowerCase() === "supervisor" ||
+        (String(role || "")
+          .trim()
+          .toLowerCase() === "juniormerchandiser" && (
+          <EditSalesOrderDialog
+            open={editOpen}
+            row={selectedOrder}
+            onClose={handleEditClose}
+            onSuccess={handleEditSuccess}
+          />
+        ))}
     </Box>
   );
 };

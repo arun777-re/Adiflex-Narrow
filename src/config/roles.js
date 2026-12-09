@@ -15,4 +15,5 @@ export const ROLES = {
   
   PACKINGSUPERVISOR:"packingsupervisor",
   SENIORMERCHANDISER:"seniormerchandiser",
+  JUNIORMERCHANDISER:"juniormerchandiser",
 };

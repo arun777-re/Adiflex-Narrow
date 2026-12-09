@@ -203,6 +203,7 @@ const CreateUser = () => {
                 <MenuItem value={ROLES.SUPERVISOR}>Supervisor</MenuItem>
                 <MenuItem value={ROLES.EMPLOYEE}>Employee</MenuItem>
                 <MenuItem value={ROLES.SENIORMERCHANDISER}>Senior Merchandiser</MenuItem>
+                <MenuItem value={ROLES.JUNIORMERCHANDISER}>Junior Merchandiser</MenuItem>
               </TextField>
             </Grid>
 

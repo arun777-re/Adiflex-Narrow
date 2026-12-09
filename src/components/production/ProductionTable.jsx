@@ -62,6 +62,7 @@ const ProductionTable = ({ rows = [], loading = false }) => {
   const [productFilter, setProductFilter] = useState("all");
   const [statusFilter, setStatusFilter] = useState("all");
   const [quickFilter, setQuickFilter] = useState("all");
+  const [machineFilter, setMachineFilter] = useState("all");
   const [machineDialogOpen, setMachineDialogOpen] = useState(false);
   const [selectedMachineRow, setSelectedMachineRow] = useState(null);
   const [machineNo, setMachineNo] = useState("");
@@ -115,10 +116,12 @@ const ProductionTable = ({ rows = [], loading = false }) => {
   const filterOptions = useMemo(() => {
     const customerMap = new Map();
     const productMap = new Map();
+    const machineMap = new Map();
 
     activeRows.forEach((row) => {
       const customerKey = normalizeText(row.customer);
       const productKey = normalizeText(row.product_name);
+      const machineKey = normalizeText(row.machine_no);
 
       if (customerKey && !customerMap.has(customerKey)) {
         customerMap.set(customerKey, row.customer.trim());
@@ -127,6 +130,9 @@ const ProductionTable = ({ rows = [], loading = false }) => {
       if (productKey && !productMap.has(productKey)) {
         productMap.set(productKey, row.product_name.trim());
       }
+      if (machineKey && !machineMap.has(machineKey)) {
+        machineMap.set(machineKey, row.machine_no.trim());
+      }
     });
 
     return {
@@ -134,6 +140,9 @@ const ProductionTable = ({ rows = [], loading = false }) => {
         a[0].localeCompare(b[0]),
       ),
       products: [...productMap.entries()].sort((a, b) =>
+        a[0].localeCompare(b[0]),
+      ),
+      machines: [...machineMap.entries()].sort((a, b) =>
         a[0].localeCompare(b[0]),
       ),
     };
@@ -167,6 +176,9 @@ const ProductionTable = ({ rows = [], loading = false }) => {
       const matchesProduct =
         productFilter === "all" ||
         normalizeText(row.product_name || "") === productFilter;
+      const matchesMachine =
+        machineFilter === "all" ||
+        normalizeText(row.machine_no || "") === machineFilter;
 
       const matchesStatus =
         statusFilter === "all" || currentProcess.status === statusFilter;
@@ -186,7 +198,8 @@ const ProductionTable = ({ rows = [], loading = false }) => {
         matchesCustomer &&
         matchesProduct &&
         matchesStatus &&
-        matchesQuickFilter
+        matchesQuickFilter &&
+        matchesMachine
       );
     });
   }, [
@@ -196,6 +209,7 @@ const ProductionTable = ({ rows = [], loading = false }) => {
     productFilter,
     statusFilter,
     quickFilter,
+    machineFilter,
   ]);
 
   const handleResetFilters = useCallback(() => {
@@ -204,6 +218,7 @@ const ProductionTable = ({ rows = [], loading = false }) => {
     setProductFilter("all");
     setStatusFilter("all");
     setQuickFilter("all");
+    setMachineFilter("all");
   }, []);
 
   // Committed Date functionality remains enabled.
@@ -634,7 +649,7 @@ const ProductionTable = ({ rows = [], loading = false }) => {
               gridTemplateColumns: {
                 xs: "1fr",
                 sm: "repeat(2, 1fr)",
-                md: "repeat(3, 1fr)",
+                md: "repeat(4, 1fr)",
               },
               gap: 1.5,
             }}
@@ -670,7 +685,21 @@ const ProductionTable = ({ rows = [], loading = false }) => {
                 </MenuItem>
               ))}
             </TextField>
+<TextField
+  select
+  size="small"
+  label="Machine No"
+  value={machineFilter}
+  onChange={(event) => setMachineFilter(event.target.value)}
+>
+  <MenuItem value="all">All Machines</MenuItem>
 
+  {filterOptions.machines.map(([key, machine]) => (
+    <MenuItem key={key} value={key}>
+      {machine}
+    </MenuItem>
+  ))}
+</TextField>
             <TextField
               select
               size="small"

@@ -1,5 +1,6 @@
 
 import React from "react";
+import {useSelector} from "react-redux";
 import {
   Box,
   Card,
@@ -104,6 +105,15 @@ const SalesOrderCard = ({ row, onEdit, onCancel }) => {
       : dispatchStatus === "Partial Dispatch"
         ? "info"
         : "warning";
+
+const userRole = useSelector(
+    (state) => state.auth?.user?.user?.role
+  );
+
+const canCancel = [
+  "juniormerchandiser",
+  "supervisor",
+].includes(userRole);
 
   return (
     <Card
@@ -411,6 +421,12 @@ const SalesOrderCard = ({ row, onEdit, onCancel }) => {
           <Grid item xs={6}>
             <InfoItem label="Remarks" value={row?.remarks} />
           </Grid>
+          <Grid item xs={6}>
+            <InfoItem label="Rate Adjusted" value={row?.is_rate_adjusted ? "Yes" : "No"} />
+          </Grid>
+          <Grid item xs={6}>
+            <InfoItem label="Rate Adjusted By" value={row?.rate_adjusted_by} />
+          </Grid>
         </Grid>
       </CardContent>
 
@@ -431,16 +447,17 @@ const SalesOrderCard = ({ row, onEdit, onCancel }) => {
             <EditIcon />
           </IconButton>
         </Tooltip>
-
-        <Tooltip title="Cancel Sales Order">
-          <IconButton
-            color="error"
-            onClick={() => onCancel?.(row)}
-            aria-label={`Cancel ${row?.so_no || "sales order"}`}
-          >
-            <CancelIcon />
-          </IconButton>
-        </Tooltip>
+{canCancel && (
+  <Tooltip title="Cancel Sales Order">
+    <IconButton
+      color="error"
+      onClick={() => onCancel?.(row)}
+      aria-label={`Cancel ${row?.so_no || "sales order"}`}
+    >
+      <CancelIcon />
+    </IconButton>
+  </Tooltip>
+)}
       </CardActions>
     </Card>
   );
