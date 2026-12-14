@@ -353,6 +353,11 @@ const SalesOrder = () => {
     window.print();
   }, []);
 
+
+  const canEdit = useMemo(()=>{
+    const roleLower = String(role || "").trim().toLowerCase();
+    return roleLower === "supervisor" || roleLower === "juniormerchandiser";
+  }, [role]);
   // --------------------------------------------------
   // UI
   // --------------------------------------------------
@@ -665,19 +670,15 @@ const SalesOrder = () => {
 
       {/* EDIT */}
 
-      {String(role || "")
-        .trim()
-        .toLowerCase() === "supervisor" ||
-        (String(role || "")
-          .trim()
-          .toLowerCase() === "juniormerchandiser" && (
+      {canEdit && (
+      
           <EditSalesOrderDialog
             open={editOpen}
             row={selectedOrder}
             onClose={handleEditClose}
             onSuccess={handleEditSuccess}
           />
-        ))}
+        )}
     </Box>
   );
 };
