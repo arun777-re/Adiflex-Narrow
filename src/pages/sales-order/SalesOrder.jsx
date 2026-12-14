@@ -671,7 +671,6 @@ const SalesOrder = () => {
       {/* EDIT */}
 
       {canEdit && (
-      
           <EditSalesOrderDialog
             open={editOpen}
             row={selectedOrder}
