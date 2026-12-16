@@ -154,6 +154,12 @@ const columns = [
   },
 
   {
+    field: "unit",
+    headerName: "Unit",
+    minWidth: 80,
+    flex: 0.6,
+  },
+  {
     field: "so_qty_in_meter",
     headerName: "SO Qty (Meter)",
     minWidth: 140,
@@ -171,12 +177,6 @@ const columns = [
     },
   },
 
-  {
-    field: "unit",
-    headerName: "Unit",
-    minWidth: 90,
-    flex: 0.6,
-  },
 
   {
     field: "standard_rate",
