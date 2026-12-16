@@ -269,6 +269,16 @@ const CompleteDispatch = () => {
         width: 130,
       },
       {
+        field: "billingLocation",
+        headerName: "Billing Location",
+        width: 130,
+      },
+      {
+        field: "shippingLocation",
+        headerName: "Shipping Location",
+        width: 130,
+      },
+      {
         field: "totalRolls",
         headerName: "Total Rolls",
         width: 120,
