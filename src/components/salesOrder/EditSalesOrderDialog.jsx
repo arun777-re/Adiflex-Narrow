@@ -65,6 +65,7 @@ const EditSalesOrderDialog = ({ open, row, onClose, onSuccess }) => {
     orderReceivedBy: "",
     remarks: "",
     customer: "",
+    party_po:"",
   });
 
   const [saving, setSaving] = useState(false);
@@ -103,6 +104,7 @@ const EditSalesOrderDialog = ({ open, row, onClose, onSuccess }) => {
       orderReceivedBy: row.order_received_by ?? "",
       remarks: row.remarks ?? "",
       customer: row.customer ?? "",
+      party_po:row.party_po ?? "",
     });
 
     setError("");
@@ -189,6 +191,7 @@ const EditSalesOrderDialog = ({ open, row, onClose, onSuccess }) => {
       orderReceivedBy: formData.orderReceivedBy?.trim() || "",
       remarks: formData.remarks?.trim() || "",
       customer: formData.customer?.trim() || "",
+      party_po:formData.party_po?.trim() || "",
     };
 
     try {
@@ -521,6 +524,17 @@ const EditSalesOrderDialog = ({ open, row, onClose, onSuccess }) => {
                 onChange={handleChange}
                 size="small"
                 placeholder="Enter remarks"
+              />
+            </Grid>
+            <Grid item xs={12} sm={6}>
+              <TextField
+                fullWidth
+                label="Party PO"
+                name="party_po"
+                value={formData.party_po}
+                onChange={handleChange}
+                size="small"
+                placeholder="Enter Party PO"
               />
             </Grid>
           </Grid>
