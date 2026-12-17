@@ -1,4 +1,3 @@
-
 import React from "react";
 
 import {
@@ -29,10 +28,7 @@ import { DataGrid } from "@mui/x-data-grid";
 import { useDispatch } from "react-redux";
 import toast from "react-hot-toast";
 
-import {
-  getAllUsersData,
-  updateUserData,
-} from "../../redux/slices/authSlices";
+import { getAllUsersData, updateUserData } from "../../redux/slices/authSlices";
 
 import { ROLES } from "../../constant/roles.js";
 
@@ -63,8 +59,7 @@ const ViewAllUsers = () => {
   const [form, setForm] = React.useState(initialForm);
 
   const isEmployee =
-    String(form.role).toUpperCase() ===
-    String(ROLES.EMPLOYEE).toUpperCase();
+    String(form.role).toUpperCase() === String(ROLES.EMPLOYEE).toUpperCase();
 
   // FETCH USERS
   const fetchUsers = React.useCallback(async () => {
@@ -86,13 +81,13 @@ const ViewAllUsers = () => {
         rows.map((user) => ({
           ...user,
           id: user.id ?? user.user_id,
-        }))
+        })),
       );
     } catch (err) {
       setError(
         typeof err === "string"
           ? err
-          : err?.message || "Users fetch karte waqt error aaya."
+          : err?.message || "Users fetch karte waqt error aaya.",
       );
     } finally {
       setLoading(false);
@@ -126,11 +121,7 @@ const ViewAllUsers = () => {
           user.is_active === "true" ||
           user.is_active === "TRUE";
 
-        return (
-          active &&
-          user.id &&
-          role !== String(ROLES.ADMIN).toUpperCase()
-        );
+        return active && user.id && role !== String(ROLES.ADMIN).toUpperCase();
       });
 
       setSeniorUsers(activeUsers);
@@ -138,7 +129,7 @@ const ViewAllUsers = () => {
       toast.error(
         typeof err === "string"
           ? err
-          : err?.message || "Senior users load nahi ho paaye."
+          : err?.message || "Senior users load nahi ho paaye.",
       );
     } finally {
       setSeniorLoading(false);
@@ -173,8 +164,7 @@ const ViewAllUsers = () => {
       ...prev,
       [name]: value,
       ...(name === "role" &&
-      String(value).toUpperCase() !==
-        String(ROLES.EMPLOYEE).toUpperCase()
+      String(value).toUpperCase() !== String(ROLES.EMPLOYEE).toUpperCase()
         ? { senior_id: "" }
         : {}),
     }));
@@ -192,18 +182,12 @@ const ViewAllUsers = () => {
       return;
     }
 
-    if (
-      isEmployee &&
-      !form.senior_id
-    ) {
+    if (isEmployee && !form.senior_id) {
       toast.error("Employee ke liye Reporting Senior select karo.");
       return;
     }
 
-    if (
-      isEmployee &&
-      String(form.senior_id) === String(form.id)
-    ) {
+    if (isEmployee && String(form.senior_id) === String(form.id)) {
       toast.error("User apna khud ka senior nahi ho sakta.");
       return;
     }
@@ -214,19 +198,17 @@ const ViewAllUsers = () => {
       division: form.division,
       department: form.department.trim() || null,
       is_active: form.is_active,
-      senior_id: isEmployee
-        ? Number(form.senior_id)
-        : null,
+      senior_id: isEmployee ? Number(form.senior_id) : null,
     };
 
     try {
       setSaving(true);
-
+      console.log("idddd", form.id, "payload", payload);
       await dispatch(
         updateUserData({
           id: form.id,
           payload,
-        })
+        }),
       ).unwrap();
 
       toast.success("User successfully updated!");
@@ -239,7 +221,7 @@ const ViewAllUsers = () => {
       toast.error(
         typeof err === "string"
           ? err
-          : err?.message || "User update nahi ho paaya."
+          : err?.message || "User update nahi ho paaya.",
       );
     } finally {
       setSaving(false);
@@ -271,8 +253,7 @@ const ViewAllUsers = () => {
       headerName: "Division",
       minWidth: 120,
       flex: 0.7,
-      valueFormatter: (value) =>
-        String(value ?? "").toUpperCase(),
+      valueFormatter: (value) => String(value ?? "").toUpperCase(),
     },
     {
       field: "department",
@@ -286,8 +267,7 @@ const ViewAllUsers = () => {
       headerName: "Reporting Senior",
       minWidth: 170,
       flex: 1,
-      valueGetter: (value, row) =>
-        value || row.senior?.name || "—",
+      valueGetter: (value, row) => value || row.senior?.name || "—",
     },
     {
       field: "is_active",
@@ -315,9 +295,7 @@ const ViewAllUsers = () => {
       minWidth: 150,
       flex: 1,
       valueFormatter: (value) =>
-        value
-          ? new Date(value).toLocaleDateString("en-IN")
-          : "—",
+        value ? new Date(value).toLocaleDateString("en-IN") : "—",
     },
     {
       field: "actions",
@@ -406,9 +384,7 @@ const ViewAllUsers = () => {
         fullWidth
         maxWidth="sm"
       >
-        <DialogTitle fontWeight={700}>
-          Edit User
-        </DialogTitle>
+        <DialogTitle fontWeight={700}>Edit User</DialogTitle>
 
         <DialogContent dividers>
           <Box
@@ -487,15 +463,9 @@ const ViewAllUsers = () => {
                   disabled={seniorLoading}
                 >
                   {seniorUsers
-                    .filter(
-                      (user) =>
-                        String(user.id) !== String(form.id)
-                    )
+                    .filter((user) => String(user.id) !== String(form.id))
                     .map((user) => (
-                      <MenuItem
-                        key={user.id}
-                        value={String(user.id)}
-                      >
+                      <MenuItem key={user.id} value={String(user.id)}>
                         {user.name} ({user.user_id})
                       </MenuItem>
                     ))}
@@ -513,8 +483,7 @@ const ViewAllUsers = () => {
 
                 {!seniorLoading &&
                   seniorUsers.filter(
-                    (user) =>
-                      String(user.id) !== String(form.id)
+                    (user) => String(user.id) !== String(form.id),
                   ).length === 0 && (
                     <Alert severity="warning" sx={{ mt: 1 }}>
                       No active non-admin users available.
@@ -536,20 +505,13 @@ const ViewAllUsers = () => {
                   color="success"
                 />
               }
-              label={
-                form.is_active
-                  ? "Active User"
-                  : "Inactive User"
-              }
+              label={form.is_active ? "Active User" : "Inactive User"}
             />
           </Box>
         </DialogContent>
 
         <DialogActions sx={{ p: 2 }}>
-          <Button
-            onClick={() => setEditOpen(false)}
-            disabled={saving}
-          >
+          <Button onClick={() => setEditOpen(false)} disabled={saving}>
             Cancel
           </Button>
 
@@ -560,11 +522,7 @@ const ViewAllUsers = () => {
           >
             {saving ? (
               <>
-                <CircularProgress
-                  size={18}
-                  color="inherit"
-                  sx={{ mr: 1 }}
-                />
+                <CircularProgress size={18} color="inherit" sx={{ mr: 1 }} />
                 Saving...
               </>
             ) : (
