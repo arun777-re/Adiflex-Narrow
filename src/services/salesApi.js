@@ -2,14 +2,24 @@ import api from "./api";
 
 export const getSalesOrders = async (filters={}) => {
   const {startDate = "",endDate="",division="ALL",
-    customer = ""
+    customer = "ALL",
+    soNo = "ALL",
+    route = "ALL",
+    page = 1,
+    limit = 50,
+    status ="ALL"
   } = filters;
   const { data } = await api.get("/sales-orders/get",{
     params:{
       startDate:startDate || undefined,
       endDate:endDate || undefined,
       division,
-      customer
+      customer,
+      soNo,
+      route,
+      page,
+      limit,
+      status
     }
   });
   return data;

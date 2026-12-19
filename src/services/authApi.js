@@ -26,8 +26,10 @@ export const deleteUser = async()=>{
 const response  = await api.delete(`${url}/delete`);
 return response.data;
 }
-export const updateUser = async()=>{
-const response  = await api.patch(`${url}/update`);
+export const updateUser = async({id,payload})=>{
+const response  = await api.patch(`${url}/update/${id}`,{
+  payload
+});
 return response.data;
 }
 export const getAllUsers = async()=>{

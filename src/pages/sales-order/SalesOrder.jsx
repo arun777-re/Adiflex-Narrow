@@ -12,13 +12,22 @@ import {
   CardContent,
   Stack,
   Autocomplete,
+  Pagination,
 } from "@mui/material";
+
+// --------------------------------------------------
+// ICONS
+// --------------------------------------------------
 
 import PrintIcon from "@mui/icons-material/Print";
 import RefreshIcon from "@mui/icons-material/Refresh";
 import ShoppingCartIcon from "@mui/icons-material/ShoppingCart";
 import PendingActionsIcon from "@mui/icons-material/PendingActions";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle";
+
+// --------------------------------------------------
+// COMPONENTS
+// --------------------------------------------------
 
 import SalesOrderPrint from "../../components/salesOrder/salesorder-print/SalesOrderPrint";
 import "../../components/salesOrder/salesorder-print/SalesOrderPrint.css";
@@ -27,14 +36,20 @@ import SalesOrderTable from "../../components/salesOrder/SalesOrderTable";
 import SalesOrderCards from "../../components/salesOrder/SalesOrderCards";
 import EditSalesOrderDialog from "../../components/salesOrder/EditSalesOrderDialog";
 
+// --------------------------------------------------
+// REDUX
+// --------------------------------------------------
+
 import { useDispatch, useSelector } from "react-redux";
 import { fetchSalesOrders } from "../../redux/slices/salesOrderSlice";
+
 import { salesOrderColumns } from "../../constant/printColumns/salesPrintColumns";
 
 // --------------------------------------------------
 // HELPERS
 // --------------------------------------------------
 
+// Get today's date in YYYY-MM-DD format
 const getTodayDate = () => {
   const today = new Date();
 
@@ -45,26 +60,40 @@ const getTodayDate = () => {
   return `${year}-${month}-${day}`;
 };
 
+// Extract rows from API response
 const getResponseRows = (response) => {
   if (Array.isArray(response)) return response;
 
   if (Array.isArray(response?.data)) return response.data;
 
-  if (Array.isArray(response?.data?.data)) {
-    return response.data.data;
+  if (Array.isArray(response?.rows)) return response.rows;
+
+  if (Array.isArray(response?.data?.rows)) {
+    return response.data.rows;
   }
 
-  if (Array.isArray(response?.data?.orders)) {
-    return response.data.orders;
-  }
-
-  if (Array.isArray(response?.orders)) {
-    return response.orders;
+  if (Array.isArray(response?.data?.data?.rows)) {
+    return response.data.data.rows;
   }
 
   return [];
 };
 
+// Extract pagination details from API response
+const getResponsePagination = (response) => {
+  return (
+    response?.pagination ||
+    response?.data?.pagination ||
+    response?.data?.data?.pagination || {
+      totalOrders: 0,
+      currentPage: 1,
+      totalPages: 0,
+      limit: 50,
+    }
+  );
+};
+
+// Extract summary details from API response
 const getResponseSummary = (response, rows) => {
   const summary =
     response?.summary ||
@@ -94,11 +123,15 @@ const getResponseSummary = (response, rows) => {
 };
 
 // --------------------------------------------------
-// COMPONENT
+// MAIN COMPONENT
 // --------------------------------------------------
 
 const SalesOrder = () => {
   const dispatch = useDispatch();
+
+  // --------------------------------------------------
+  // REDUX STATE
+  // --------------------------------------------------
 
   const { loading, salesOrders: salesOrdersResponse } = useSelector(
     (state) => state.salesOrder,
@@ -107,11 +140,16 @@ const SalesOrder = () => {
   const role = useSelector((state) => state.auth?.user?.user?.role);
 
   // --------------------------------------------------
-  // RESPONSE DATA
+  // API RESPONSE DATA
   // --------------------------------------------------
 
   const salesOrders = useMemo(
     () => getResponseRows(salesOrdersResponse),
+    [salesOrdersResponse],
+  );
+
+  const pagination = useMemo(
+    () => getResponsePagination(salesOrdersResponse),
     [salesOrdersResponse],
   );
 
@@ -121,7 +159,16 @@ const SalesOrder = () => {
   );
 
   // --------------------------------------------------
-  // FILTER STATES
+  // PAGINATION STATE
+  // --------------------------------------------------
+
+  const [page, setPage] = useState(1);
+
+  // Number of orders requested from backend per page
+  const limit = 50;
+
+  // --------------------------------------------------
+  // SERVER-SIDE FILTER STATES
   // --------------------------------------------------
 
   const [startDate, setStartDate] = useState("");
@@ -130,27 +177,47 @@ const SalesOrder = () => {
   const [division, setDivision] = useState("ALL");
   const [customer, setCustomer] = useState("ALL");
 
-  // Applied filters are separate from input filters
+  const [soNo, setSoNo] = useState("");
+
+  const [route, setRoute] = useState("ALL");
+  const [routeOptions, setRouteOptions] = useState(["ALL"]);
+  const [status, setStatus] = useState("All");
+
+  // Filters that have actually been applied
   const [appliedFilters, setAppliedFilters] = useState({
     startDate: "",
     endDate: getTodayDate(),
     division: "ALL",
     customer: "ALL",
+    route: "ALL",
+    soNo: "ALL",
+    status: "ALL",
   });
 
-  // Client-side filters
+  // --------------------------------------------------
+  // CLIENT-SIDE FILTER STATES
+  // --------------------------------------------------
+
   const [search, setSearch] = useState("");
-  const [status, setStatus] = useState("All");
+
   const [rateAdjustmentFilter, setRateAdjustmentFilter] = useState("ALL");
+
+  // Check whether logged-in user is Junior Merchandiser
   const isJuniorMerchandiser =
     String(role || "")
       .trim()
       .toLowerCase() === "juniormerchandiser";
 
-  // View
+  // --------------------------------------------------
+  // VIEW STATE
+  // --------------------------------------------------
+
   const [isTable, setTable] = useState(true);
 
-  // Edit
+  // --------------------------------------------------
+  // EDIT DIALOG STATE
+  // --------------------------------------------------
+
   const [editOpen, setEditOpen] = useState(false);
   const [selectedOrder, setSelectedOrder] = useState(null);
 
@@ -159,25 +226,53 @@ const SalesOrder = () => {
   // --------------------------------------------------
 
   const loadSalesOrders = useCallback(
-    (filters = appliedFilters) => {
+    (filters, currentPage = 1) => {
       dispatch(
         fetchSalesOrders({
           startDate: filters.startDate || "",
           endDate: filters.endDate || getTodayDate(),
           division: filters.division || "ALL",
           customer: filters.customer || "ALL",
+          soNo: filters.soNo || "ALL",
+          route: filters.route || "ALL",
+
+          // Backend pagination parameters
+          page: currentPage,
+          limit,
+          status: filters.status || "ALL",
         }),
       );
     },
-    [dispatch, appliedFilters],
+    [dispatch],
   );
 
+  // --------------------------------------------------
+  // INITIAL DATA LOAD
+  // --------------------------------------------------
+
   useEffect(() => {
-    loadSalesOrders(appliedFilters);
-  }, []);
+    loadSalesOrders(appliedFilters, 1);
+  }, [loadSalesOrders]);
 
   // --------------------------------------------------
-  // APPLY FILTERS
+  // ROUTE OPTIONS
+  // --------------------------------------------------
+
+  // Suggestions are collected from currently loaded orders.
+  // Manual route typing is also supported in the filter UI.
+  useEffect(() => {
+    const routes = salesOrders
+      .map((item) => String(item?.route || "").trim())
+      .filter(Boolean);
+
+    setRouteOptions((prev) => [
+      "ALL",
+      ...new Set([...prev.filter((r) => r !== "ALL"), ...routes]),
+    ]);
+  }, [salesOrders]);
+
+  // --------------------------------------------------
+  // APPLY SERVER-SIDE FILTERS
   // --------------------------------------------------
 
   const handleApplyFilters = () => {
@@ -186,10 +281,19 @@ const SalesOrder = () => {
       endDate: endDate || getTodayDate(),
       division,
       customer,
+      route,
+      soNo: soNo.trim() || "ALL",
+      status,
     };
 
+    // Save applied filters
     setAppliedFilters(filters);
-    loadSalesOrders(filters);
+
+    // New filter search always starts from page 1
+    setPage(1);
+
+    // Fetch first page with applied filters
+    loadSalesOrders(filters, 1);
   };
 
   // --------------------------------------------------
@@ -202,32 +306,60 @@ const SalesOrder = () => {
       endDate: getTodayDate(),
       division: "ALL",
       customer: "ALL",
+      route: "ALL",
+      soNo: "ALL",
+      status: "ALL",
     };
 
+    // Reset filter input states
     setStartDate("");
     setEndDate(filters.endDate);
     setDivision("ALL");
     setCustomer("ALL");
+    setRoute("ALL");
+    setSoNo("");
 
+    // Reset client-side filters
     setSearch("");
     setStatus("All");
+    setRateAdjustmentFilter("ALL");
 
+    // Save reset filters
     setAppliedFilters(filters);
-    loadSalesOrders(filters);
+
+    // Reset pagination
+    setPage(1);
+
+    // Fetch first page with default filters
+    loadSalesOrders(filters, 1);
   };
 
   // --------------------------------------------------
-  // REFRESH
+  // HANDLE PAGE CHANGE
+  // --------------------------------------------------
+
+  const handlePageChange = (_, newPage) => {
+    if (newPage === page) return;
+
+    setPage(newPage);
+
+    // Fetch requested page using existing applied filters
+    loadSalesOrders(appliedFilters, newPage);
+  };
+
+  // --------------------------------------------------
+  // REFRESH DATA
   // --------------------------------------------------
 
   const handleRefresh = useCallback(() => {
-    loadSalesOrders(appliedFilters);
-  }, [loadSalesOrders, appliedFilters]);
+    loadSalesOrders(appliedFilters, page);
+  }, [loadSalesOrders, appliedFilters, page]);
 
   // --------------------------------------------------
-  // CUSTOMERS
+  // CUSTOMER OPTIONS
   // --------------------------------------------------
 
+  // Customer suggestions come from currently loaded orders.
   const customers = useMemo(() => {
     const customerSet = new Set();
 
@@ -243,7 +375,7 @@ const SalesOrder = () => {
   }, [salesOrders]);
 
   // --------------------------------------------------
-  // KPI
+  // KPI SUMMARY
   // --------------------------------------------------
 
   const summary = useMemo(() => {
@@ -258,7 +390,7 @@ const SalesOrder = () => {
   }, [backendSummary]);
 
   // --------------------------------------------------
-  // CLIENT SIDE SEARCH AND STATUS FILTER
+  // CLIENT-SIDE SEARCH AND STATUS FILTER
   // --------------------------------------------------
 
   const filteredRows = useMemo(() => {
@@ -267,13 +399,13 @@ const SalesOrder = () => {
       .toLowerCase();
 
     return salesOrders.filter((row) => {
+      // General search applies to the currently loaded page only.
+      // SO Number and Route have separate server-side filters.
       const searchableFields = [
-        row.so_no,
         row.customer,
         row.product_name,
         row.skucode,
         row.order_received_by,
-        row.route,
       ];
 
       const matchesSearch =
@@ -287,6 +419,7 @@ const SalesOrder = () => {
 
       if (!matchesSearch) return false;
 
+      // Check rate adjustment status
       const isRateAdjusted =
         row.is_rate_adjusted === true ||
         ["true", "1", "yes"].includes(
@@ -295,6 +428,7 @@ const SalesOrder = () => {
             .toLowerCase(),
         );
 
+      // Junior Merchandiser rate adjustment filter
       if (
         isJuniorMerchandiser &&
         rateAdjustmentFilter === "ADJUSTED" &&
@@ -310,6 +444,7 @@ const SalesOrder = () => {
       ) {
         return false;
       }
+
       // Completion based on dispatched quantity
       const orderedQty = Number(row.so_qty_in_meter || 0);
       const dispatchedQty = Number(row.dispatched_qty || 0);
@@ -325,7 +460,7 @@ const SalesOrder = () => {
   }, [salesOrders, search, status, isJuniorMerchandiser, rateAdjustmentFilter]);
 
   // --------------------------------------------------
-  // EDIT
+  // EDIT SALES ORDER
   // --------------------------------------------------
 
   const handleEdit = useCallback((row) => {
@@ -333,31 +468,54 @@ const SalesOrder = () => {
     setEditOpen(true);
   }, []);
 
+  // --------------------------------------------------
+  // CLOSE EDIT DIALOG
+  // --------------------------------------------------
+
   const handleEditClose = useCallback(() => {
     setEditOpen(false);
     setSelectedOrder(null);
   }, []);
 
+  // --------------------------------------------------
+  // AFTER SUCCESSFUL EDIT
+  // --------------------------------------------------
+
   const handleEditSuccess = useCallback(() => {
     setEditOpen(false);
     setSelectedOrder(null);
 
-    loadSalesOrders(appliedFilters);
-  }, [loadSalesOrders, appliedFilters]);
+    // Reload current page after successful edit
+    loadSalesOrders(appliedFilters, page);
+  }, [loadSalesOrders, appliedFilters, page]);
 
   // --------------------------------------------------
-  // PRINT
+  // PRINT SALES ORDERS
   // --------------------------------------------------
 
   const handlePrint = useCallback(() => {
     window.print();
   }, []);
 
+  // --------------------------------------------------
+  // EDIT PERMISSION
+  // --------------------------------------------------
 
-  const canEdit = useMemo(()=>{
-    const roleLower = String(role || "").trim().toLowerCase();
+  const canEdit = useMemo(() => {
+    const roleLower = String(role || "")
+      .trim()
+      .toLowerCase();
+
     return roleLower === "supervisor" || roleLower === "juniormerchandiser";
   }, [role]);
+
+  // --------------------------------------------------
+  // PAGINATION DISPLAY VALUES
+  // --------------------------------------------------
+
+  const totalPages = Number(pagination.totalPages || 0);
+  const totalOrders = Number(pagination.totalOrders || 0);
+
   // --------------------------------------------------
   // UI
   // --------------------------------------------------
@@ -370,7 +528,9 @@ const SalesOrder = () => {
         minHeight: "100vh",
       }}
     >
-      {/* HEADER */}
+      {/* --------------------------------------------------
+          HEADER
+      -------------------------------------------------- */}
 
       <Stack
         direction={{ xs: "column", md: "row" }}
@@ -409,9 +569,12 @@ const SalesOrder = () => {
         </Stack>
       </Stack>
 
-      {/* KPI CARDS */}
+      {/* --------------------------------------------------
+          KPI CARDS
+      -------------------------------------------------- */}
 
       <Grid container spacing={2} mb={3}>
+        {/* Total Orders */}
         <Grid item xs={12} sm={6} md={4}>
           <Card>
             <CardContent>
@@ -436,6 +599,7 @@ const SalesOrder = () => {
           </Card>
         </Grid>
 
+        {/* Pending Orders */}
         <Grid item xs={12} sm={6} md={4}>
           <Card>
             <CardContent>
@@ -460,6 +624,7 @@ const SalesOrder = () => {
           </Card>
         </Grid>
 
+        {/* Completed Orders */}
         <Grid item xs={12} sm={6} md={4}>
           <Card>
             <CardContent>
@@ -485,7 +650,9 @@ const SalesOrder = () => {
         </Grid>
       </Grid>
 
-      {/* SERVER SIDE FILTERS */}
+      {/* --------------------------------------------------
+          SERVER-SIDE FILTERS
+      -------------------------------------------------- */}
 
       <Paper sx={{ p: 2, mb: 3 }}>
         <Typography variant="subtitle1" fontWeight={700} mb={2}>
@@ -493,6 +660,7 @@ const SalesOrder = () => {
         </Typography>
 
         <Grid container spacing={2} alignItems="center">
+          {/* Start Date */}
           <Grid item xs={12} sm={6} md={2}>
             <TextField
               fullWidth
@@ -505,6 +673,7 @@ const SalesOrder = () => {
             />
           </Grid>
 
+          {/* End Date */}
           <Grid item xs={12} sm={6} md={2}>
             <TextField
               fullWidth
@@ -517,6 +686,7 @@ const SalesOrder = () => {
             />
           </Grid>
 
+          {/* Division */}
           <Grid item xs={12} sm={6} md={2}>
             <TextField
               select
@@ -532,6 +702,59 @@ const SalesOrder = () => {
             </TextField>
           </Grid>
 
+          {/* SO NUMBER FILTER */}
+          <Grid item xs={12} sm={6} md={2}>
+            <TextField
+              fullWidth
+              size="small"
+              label="SO Number"
+              placeholder="e.g. ANF00028"
+              value={soNo}
+              onChange={(e) => setSoNo(e.target.value)}
+            />
+          </Grid>
+          {/* STATUS FILTER */}
+          <Grid item xs={12} sm={6} md={2}>
+            <TextField
+              select
+              fullWidth
+              size="small"
+              label="Status"
+              value={status}
+              onChange={(e) => setStatus(e.target.value)}
+            >
+              <MenuItem value="ALL">All Status</MenuItem>
+              <MenuItem value="PENDING">Pending</MenuItem>
+              <MenuItem value="COMPLETED">Completed</MenuItem>
+            </TextField>
+          </Grid>
+
+          {/* ROUTE FILTER WITH MANUAL INPUT AND SUGGESTIONS */}
+          <Grid item xs={12} sm={6} md={2}>
+            <Autocomplete
+              freeSolo
+              options={routeOptions.filter((item) => item !== "ALL")}
+              value={route === "ALL" ? "" : route}
+              inputValue={route === "ALL" ? "" : route}
+              onInputChange={(_, value) => {
+                setRoute(value.trim() ? value : "ALL");
+              }}
+              onChange={(_, value) => {
+                setRoute(value?.trim() || "ALL");
+              }}
+              renderInput={(params) => (
+                <TextField
+                  {...params}
+                  fullWidth
+                  size="small"
+                  label="Route"
+                  placeholder="Select or type route"
+                />
+              )}
+            />
+          </Grid>
+
+          {/* CUSTOMER FILTER */}
           <Grid item xs={12} sm={6} md={3}>
             <Autocomplete
               size="small"
@@ -539,11 +762,16 @@ const SalesOrder = () => {
               value={customer}
               onChange={(_, value) => setCustomer(value || "ALL")}
               renderInput={(params) => (
-                <TextField {...params} label="Customer" />
+                <TextField
+                  {...params}
+                  label="Customer"
+                  placeholder="Select customer"
+                />
               )}
             />
           </Grid>
 
+          {/* APPLY AND RESET BUTTONS */}
           <Grid item xs={12} sm={6} md={3}>
             <Stack direction="row" spacing={1}>
               <Button
@@ -568,7 +796,9 @@ const SalesOrder = () => {
         </Grid>
       </Paper>
 
-      {/* CLIENT SIDE FILTERS */}
+      {/* --------------------------------------------------
+          CLIENT-SIDE FILTERS AND VIEW CONTROLS
+      -------------------------------------------------- */}
 
       <Paper sx={{ p: 2, mb: 3 }}>
         <Typography variant="subtitle1" fontWeight={700} mb={2}>
@@ -576,16 +806,18 @@ const SalesOrder = () => {
         </Typography>
 
         <Grid container spacing={2} alignItems="center">
+          {/* General Search */}
           <Grid item xs={12} sm={6} md={5}>
             <TextField
               fullWidth
               size="small"
-              label="Search SO / Customer / Product / SKU"
+              label="Search Current Page: Customer / Product / SKU"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
             />
           </Grid>
 
+          {/* Status Filter */}
           <Grid item xs={12} sm={6} md={3}>
             <TextField
               select
@@ -600,6 +832,8 @@ const SalesOrder = () => {
               <MenuItem value="Completed">Completed</MenuItem>
             </TextField>
           </Grid>
+
+          {/* Rate Adjustment Filter */}
           {isJuniorMerchandiser && (
             <Grid item xs={12} sm={6} md={2}>
               <TextField
@@ -616,6 +850,8 @@ const SalesOrder = () => {
               </TextField>
             </Grid>
           )}
+
+          {/* Table / Cards Toggle */}
           <Grid item xs={12} sm={6} md={2}>
             <Button
               fullWidth
@@ -626,19 +862,22 @@ const SalesOrder = () => {
             </Button>
           </Grid>
 
-          <Grid item xs={12} sm={6} md={2}>
+          {/* Current Page Rows Count */}
+          <Grid item xs={12}>
             <Typography
               variant="body2"
               color="text.secondary"
-              textAlign="center"
+              textAlign="right"
             >
-              Showing {filteredRows.length} rows
+              Showing {filteredRows.length} item rows on this page
             </Typography>
           </Grid>
         </Grid>
       </Paper>
 
-      {/* RESULTS */}
+      {/* --------------------------------------------------
+          SALES ORDER RESULTS
+      -------------------------------------------------- */}
 
       <Box
         className="sales-order-print-area"
@@ -647,9 +886,11 @@ const SalesOrder = () => {
           minWidth: 0,
         }}
       >
+        {/* TABLE VIEW */}
         {isTable ? (
           <SalesOrderTable rows={filteredRows} loading={loading} />
         ) : (
+          /* CARDS VIEW */
           <SalesOrderCards
             rows={filteredRows}
             loading={loading}
@@ -658,7 +899,53 @@ const SalesOrder = () => {
         )}
       </Box>
 
-      {/* PRINT */}
+      {/* --------------------------------------------------
+          SERVER-SIDE PAGINATION CONTROLS
+      -------------------------------------------------- */}
+
+      <Paper
+        sx={{
+          mt: 2,
+          p: 2,
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "center",
+          flexWrap: "wrap",
+          gap: 2,
+        }}
+      >
+        {/* Total Matching Orders */}
+        <Box>
+          <Typography variant="body2" color="text.secondary">
+            Total Matching Orders
+          </Typography>
+
+          <Typography fontWeight={700}>{totalOrders}</Typography>
+        </Box>
+
+        {/* Current Page Information */}
+        <Box>
+          <Typography variant="body2" color="text.secondary">
+            Page {page} of {totalPages}
+          </Typography>
+        </Box>
+
+        {/* Page Navigation */}
+        <Pagination
+          count={totalPages}
+          page={page}
+          onChange={handlePageChange}
+          color="primary"
+          shape="rounded"
+          disabled={loading || totalPages === 0}
+          showFirstButton
+          showLastButton
+        />
+      </Paper>
+
+      {/* --------------------------------------------------
+          PRINT VIEW
+      -------------------------------------------------- */}
 
       <Box className="sales-order-print-only">
         <SalesOrderPrint
@@ -668,18 +955,24 @@ const SalesOrder = () => {
         />
       </Box>
 
-      {/* EDIT */}
+      {/* --------------------------------------------------
+          EDIT SALES ORDER DIALOG
+      -------------------------------------------------- */}
 
       {canEdit && (
-          <EditSalesOrderDialog
-            open={editOpen}
-            row={selectedOrder}
-            onClose={handleEditClose}
-            onSuccess={handleEditSuccess}
-          />
-        )}
+        <EditSalesOrderDialog
+          open={editOpen}
+          row={selectedOrder}
+          onClose={handleEditClose}
+          onSuccess={handleEditSuccess}
+        />
+      )}
     </Box>
   );
 };
+
+// --------------------------------------------------
+// EXPORT COMPONENT
+// --------------------------------------------------
 
 export default SalesOrder;

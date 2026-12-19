@@ -75,7 +75,7 @@ export const updateUserData = createAsyncThunk(
   "auth/updateUser",
   async ({ id, payload }, { rejectWithValue }) => {
     try {
-      const data = await updateUser(id, payload);
+      const data = await updateUser({id, payload});
 
       if (!data.success) {
         return rejectWithValue(data.message);
