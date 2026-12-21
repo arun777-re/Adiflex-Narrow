@@ -88,7 +88,20 @@ const ProductionTable = ({ rows = [], loading = false }) => {
     () => new Set(allowedProcesses),
     [allowedProcesses],
   );
-
+console.log(
+  "ANF00028 DEBUG:",
+  rows
+    .filter((row) => row.so_no === "ANF00028")
+    .map((row) => ({
+      production_id: row.production_id,
+      id: row.id,
+      so_no: row.so_no,
+      production_status: row.production_status,
+      status: row.status,
+      stages: row.stages,
+      currentProcess: getCurrentProcess(row),
+    }))
+);
   // Only show active cycles whose current process is up to Machine.
   const activeRows = useMemo(() => {
     if (!Array.isArray(rows)) return [];
