@@ -89,17 +89,17 @@ const ProductionTable = ({ rows = [], loading = false }) => {
     [allowedProcesses],
   );
 console.log(
-  "ANF00028 DEBUG:",
+  "ANF00033 PROCESS DEBUG",
   rows
-    .filter((row) => row.so_no === "ANF00028")
+    .filter((row) => row.so_no === "ANF00033")
     .map((row) => ({
       production_id: row.production_id,
-      id: row.id,
-      so_no: row.so_no,
-      production_status: row.production_status,
-      status: row.status,
-      stages: row.stages,
+      status: row.production_status,
       currentProcess: getCurrentProcess(row),
+      stageStatuses: row.stages?.map((s) => ({
+        stage: s.stage_code,
+        status: s.status,
+      })),
     }))
 );
   // Only show active cycles whose current process is up to Machine.
