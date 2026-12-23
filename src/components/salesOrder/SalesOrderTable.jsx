@@ -48,6 +48,44 @@ const columns = [
     minWidth: 180,
     flex: 1.3,
   },
+   {
+    field: "so_qty",
+    headerName: "SO Qty",
+    minWidth: 100,
+    flex: 0.7,
+    type: "number",
+    valueFormatter: (value) => {
+      if (value === null || value === undefined || value === "") {
+        return "0";
+      }
+
+      return Number(value).toLocaleString("en-IN");
+    },
+  },
+
+  {
+    field: "unit",
+    headerName: "Unit",
+    minWidth: 80,
+    flex: 0.6,
+  },
+  {
+    field: "so_qty_in_meter",
+    headerName: "SO Qty (Meter)",
+    minWidth: 120,
+    flex: 0.9,
+    type: "number",
+    valueFormatter: (value) => {
+      if (value === null || value === undefined || value === "") {
+        return "0";
+      }
+
+      return Number(value).toLocaleString("en-IN", {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+      });
+    },
+  },
 
   {
     field: "shipping_location",
@@ -138,44 +176,7 @@ const columns = [
     flex: 0.7,
   },
 
-  {
-    field: "so_qty",
-    headerName: "SO Qty",
-    minWidth: 100,
-    flex: 0.7,
-    type: "number",
-    valueFormatter: (value) => {
-      if (value === null || value === undefined || value === "") {
-        return "0";
-      }
-
-      return Number(value).toLocaleString("en-IN");
-    },
-  },
-
-  {
-    field: "unit",
-    headerName: "Unit",
-    minWidth: 80,
-    flex: 0.6,
-  },
-  {
-    field: "so_qty_in_meter",
-    headerName: "SO Qty (Meter)",
-    minWidth: 140,
-    flex: 0.9,
-    type: "number",
-    valueFormatter: (value) => {
-      if (value === null || value === undefined || value === "") {
-        return "0";
-      }
-
-      return Number(value).toLocaleString("en-IN", {
-        minimumFractionDigits: 2,
-        maximumFractionDigits: 2,
-      });
-    },
-  },
+ 
 
 
   {
@@ -352,20 +353,6 @@ const columns = [
   },
 ];
 
-
-
-
-
-
-console.table(
-  rows.map((row, index) => ({
-    index,
-    id: row.id,
-    so_no: row.so_no,
-    product_name: row.product_name,
-    keys: `${row.so_no}-${row.product_name}-${row.sales_items_id}`,
-  }))
-);
 
   return (
     <Box

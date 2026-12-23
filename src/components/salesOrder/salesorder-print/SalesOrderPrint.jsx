@@ -5,7 +5,6 @@ const SalesOrderPrint = ({
   meta = [],
   footer = true,
 }) => {
-  console.log("rows coming for print..........", rows);
   const formatValue = (value, column, row) => {
     if (column.render) {
       return column.render(value, row);

@@ -4,10 +4,11 @@ export const salesOrderColumns = [
   { key: "skucode", label: "SKU Code" },
   { key: "customer", label: "Customer" },
   { key: "product_name", label: "Product" },
+   { key: "so_qty", label: "SO Qty" },
+  { key: "unit", label: "Unit" },
   { key: "shipping_location", label: "Shipping Location" },
   { key: "billing_location", label: "Billing Location" },
-  { key: "so_qty", label: "SO Qty" },
-  { key: "unit", label: "Unit" },
+ 
   {
     key: "finalrate",
     label: "Final Rate",

@@ -122,7 +122,6 @@ const SalesOrder = () => {
   );
 
   const role = useSelector((state) => state.auth?.user?.user?.role);
-
   // --------------------------------------------------
   // API RESPONSE DATA
   // --------------------------------------------------
@@ -467,7 +466,7 @@ const SalesOrder = () => {
   // --------------------------------------------------
   // UI
   // --------------------------------------------------
-
+console.log("filtered rows after pagination:",filteredRows)
   return (
     <Box
       sx={{
