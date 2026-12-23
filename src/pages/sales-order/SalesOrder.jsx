@@ -158,7 +158,11 @@ const SalesOrder = () => {
   // SERVER-SIDE FILTER STATES
   // --------------------------------------------------
 
-  const [startDate, setStartDate] = useState("");
+  const [startDate, setStartDate] = useState(()=>{
+    const date = new Date();
+    date.setDate(date.getDate() - 2);
+    return date.toISOString().split("T")[0]
+  });
   const [endDate, setEndDate] = useState(getTodayDate());
 
   const [division, setDivision] = useState("ALL");
