@@ -15,7 +15,6 @@ export const fetchSalesOrders = createAsyncThunk(
   async (filters={}, { rejectWithValue }) => {
     try {
       const res = await getSalesOrders(filters);
-      console.log("responsesesesesesesesesese",res)
       return res;
     } catch (error) {
       return rejectWithValue(
