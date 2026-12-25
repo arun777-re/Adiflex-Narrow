@@ -51,7 +51,7 @@ export const createDailyTask = createAsyncThunk(
 
 export const updateDailyTask = createAsyncThunk(
   "dailyTask/updateDailyTask",
-  async ({ taskId,taskData }, { rejectWithValue }) => {
+  async ({ taskId, taskData }, { rejectWithValue }) => {
     try {
       const response = await api.patch(`${API_URL}/update/${taskId}`, taskData);
 
@@ -211,6 +211,22 @@ export const getAllEmployeesPerformance = createAsyncThunk(
       return rejectWithValue(
         error.response?.data?.message ||
           `Failed to not complete delegation tasks`,
+      );
+    }
+  },
+);
+
+export const deleteTask = createAsyncThunk(
+  "dailyTask/deleteTask",
+  async ({ taskId }, { rejectWithValue }) => {
+    try {
+      const res = await api.delete(`/daily-tasks/delete/${taskId}`);
+      return res.data;
+    } catch (error) {
+      return rejectWithValue(
+        error.response?.data?.message ||
+          error.message ||
+          "Failed to delete task",
       );
     }
   },
@@ -440,6 +456,17 @@ const dailyTaskSlice = createSlice({
 
         state.allEmployeesPerformance = [];
         state.performanceSummary = null;
+      })
+
+      .addCase(deleteTask.fulfilled, (state, action) => {
+        const deletedTaskId = action.meta.arg.taskId;
+
+        state.tasks = state.tasks.filter(
+          (task) => String(task.id ?? task.taskId) !== String(deletedTaskId),
+        );
+
+        state.success = true;
+        state.message = action.payload?.message || "Task deleted successfully";
       });
   },
 });

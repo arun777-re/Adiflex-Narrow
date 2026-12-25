@@ -88,20 +88,7 @@ const ProductionTable = ({ rows = [], loading = false }) => {
     () => new Set(allowedProcesses),
     [allowedProcesses],
   );
-console.log(
-  "ANF00033 PROCESS DEBUG",
-  rows
-    .filter((row) => row.so_no === "ANF00033")
-    .map((row) => ({
-      production_id: row.production_id,
-      status: row.production_status,
-      currentProcess: getCurrentProcess(row),
-      stageStatuses: row.stages?.map((s) => ({
-        stage: s.stage_code,
-        status: s.status,
-      })),
-    }))
-);
+
   // Only show active cycles whose current process is up to Machine.
   const activeRows = useMemo(() => {
     if (!Array.isArray(rows)) return [];
@@ -698,21 +685,21 @@ console.log(
                 </MenuItem>
               ))}
             </TextField>
-<TextField
-  select
-  size="small"
-  label="Machine No"
-  value={machineFilter}
-  onChange={(event) => setMachineFilter(event.target.value)}
->
-  <MenuItem value="all">All Machines</MenuItem>
+            <TextField
+              select
+              size="small"
+              label="Machine No"
+              value={machineFilter}
+              onChange={(event) => setMachineFilter(event.target.value)}
+            >
+              <MenuItem value="all">All Machines</MenuItem>
 
-  {filterOptions.machines.map(([key, machine]) => (
-    <MenuItem key={key} value={key}>
-      {machine}
-    </MenuItem>
-  ))}
-</TextField>
+              {filterOptions.machines.map(([key, machine]) => (
+                <MenuItem key={key} value={key}>
+                  {machine}
+                </MenuItem>
+              ))}
+            </TextField>
             <TextField
               select
               size="small"

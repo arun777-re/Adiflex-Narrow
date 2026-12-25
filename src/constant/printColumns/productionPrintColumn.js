@@ -2,11 +2,11 @@ import { getCurrentProcess } from "../productionProcess";
 
 export const productionPrintColumns = [
   {
-    key: "soNo",
+    key: "so_no",
     label: "SO No",
   },
   {
-    key: "cycleID",
+    key: "cycle_id",
     label: "Cycle ID",
   },
   {
@@ -14,19 +14,19 @@ export const productionPrintColumns = [
     label: "Customer",
   },
   {
-    key: "product",
+    key: "product_name",
     label: "Product",
   },
   {
-    key: "commitedDate",
+    key: "commited_date",
     label: "Committed Date",
   },
   {
-    key: "productionTargetQty",
+    key: "production_target_qty",
     label: "Target Qty",
   },
   {
-    key: "productionQty",
+    key: "total_production_qty",
     label: "Production Qty",
   },
   {
@@ -42,7 +42,7 @@ export const productionPrintColumns = [
     },
   },
   {
-    key: "currentStatus",
+    key: "production_status",
     label: "Status",
     render: (_, row) => {
       const process = getCurrentProcess(row);

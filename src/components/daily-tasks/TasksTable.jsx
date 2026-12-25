@@ -3,6 +3,7 @@ import React from "react";
 import { Box, Chip, IconButton, Tooltip } from "@mui/material";
 import { DataGrid } from "@mui/x-data-grid";
 import EditIcon from "@mui/icons-material/Edit";
+import DeleteIcon from "@mui/icons-material/Delete";
 
 import {
   formatDate,
@@ -14,6 +15,8 @@ const TasksTable = ({
   rows = [],
   loading = false,
   onEdit,
+  onDelete,
+  deletingTaskId
 }) => {
   const columns = [
     {
@@ -103,24 +106,39 @@ const TasksTable = ({
       width: 130,
       valueGetter: (value) => formatDate(value),
     },
-    {
-      field: "actions",
-      headerName: "Actions",
-      width: 90,
-      sortable: false,
-      filterable: false,
-      renderCell: (params) => (
-        <Tooltip title="Edit Task">
+{
+  field: "actions",
+  headerName: "Actions",
+  width: 120,
+  sortable: false,
+  filterable: false,
+  renderCell: (params) => (
+    <>
+      <Tooltip title="Edit Task">
+        <IconButton
+          size="small"
+          color="primary"
+          onClick={() => onEdit?.(params.row)}
+        >
+          <EditIcon fontSize="small" />
+        </IconButton>
+      </Tooltip>
+
+      <Tooltip title="Delete Task">
+        <span>
           <IconButton
             size="small"
-            color="primary"
-            onClick={() => onEdit?.(params.row)}
+            color="error"
+            disabled={deletingTaskId === String(params.row.id)}
+            onClick={() => onDelete?.(params.row)}
           >
-            <EditIcon fontSize="small" />
+            <DeleteIcon fontSize="small" />
           </IconButton>
-        </Tooltip>
-      ),
-    },
+        </span>
+      </Tooltip>
+    </>
+  ),
+},
   ];
 
   return (

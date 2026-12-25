@@ -6,13 +6,10 @@ export const salesOrderColumns = [
   { key: "product_name", label: "Product" },
    { key: "so_qty", label: "SO Qty" },
   { key: "unit", label: "Unit" },
-  { key: "shipping_location", label: "Shipping Location" },
-  { key: "billing_location", label: "Billing Location" },
- 
-  {
-    key: "finalrate",
-    label: "Final Rate",
-    render: (value) => `₹ ${Number(value || 0).toFixed(2)}`,
-  },
+  { key: "route", label: "Route" },
   { key: "production_qty", label: "Production(mtr)" },
+  {
+    key:"cancelled_qty",label:"Cancelled Qty(mtr)"
+  }
+
 ];

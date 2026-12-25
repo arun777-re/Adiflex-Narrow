@@ -10,6 +10,7 @@ import {
   createDailyTask,
   updateDailyTask,
   fetchDailyTasks,
+  deleteTask
 } from "../../../redux/slices/dailyTask.slice.jsx";
 
 import { getAllUsersData } from "../../../redux/slices/authSlices.jsx";
@@ -52,6 +53,7 @@ const DailyTaskAdmin = () => {
 
   const [submitting, setSubmitting] = useState(false);
   const [form, setForm] = useState({ ...INITIAL_FORM });
+  const [deletingTaskId, setDeletingTaskId] = useState(null);
 
   const isSaving = submitting || creating || updating;
 
@@ -71,9 +73,7 @@ const employees = useMemo(() => {
     department: user.department,
   }));
 }, [users]);
-console.log("ALL USERS:", users);
-console.log("FIRST USER:", users?.[0]);
-console.log("EMPLOYEE OPTIONS:", employees);
+
   // Statistics
   const totalTasks = Array.isArray(tasks) ? tasks.length : 0;
 
@@ -108,7 +108,41 @@ console.log("EMPLOYEE OPTIONS:", employees);
     }));
   }, []);
 
+const handleDeleteTask = useCallback(
+  async (task) => {
+    const taskId = task.id;
+console.log("tasksksksksk",task.id)
+    if (!taskId) {
+      toast.error("Task ID is missing");
+      return;
+    }
 
+    const confirmed = window.confirm(
+      `Are you sure you want to delete this task?\n\n${task.description}`
+    );
+
+    if (!confirmed) return;
+
+    try {
+      setDeletingTaskId(String(taskId));
+
+      await dispatch(deleteTask({ taskId })).unwrap();
+
+      toast.success("Task deleted successfully");
+    } catch (error) {
+      console.error("Delete task error:", error);
+
+      toast.error(
+        typeof error === "string"
+          ? error
+          : error?.message || "Unable to delete task"
+      );
+    } finally {
+      setDeletingTaskId(null);
+    }
+  },
+  [dispatch]
+);
 
   // Open create drawer
   const handleOpenCreate = useCallback(() => {
@@ -340,6 +374,8 @@ console.log("EMPLOYEE OPTIONS:", employees);
         rows={rows}
         loading={loading}
         onEdit={handleOpenEdit}
+        deletingTaskId={deletingTaskId}
+        onDelete={handleDeleteTask}
       />
 
       <TaskFormDrawer
