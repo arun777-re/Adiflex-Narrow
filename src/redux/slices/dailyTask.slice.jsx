@@ -9,9 +9,11 @@ const API_URL = `${import.meta.env.VITE_API_URL}/daily-tasks`;
 
 export const fetchDailyTasks = createAsyncThunk(
   "dailyTask/fetchDailyTasks",
-  async (_, { rejectWithValue }) => {
+  async ({ taskType } = {}, { rejectWithValue }) => {
     try {
-      const response = await api.get(`${API_URL}/get`);
+      const response = await api.get(`${API_URL}/get`, {
+        params: { taskType },
+      });
 
       return response.data;
     } catch (error) {
@@ -236,7 +238,8 @@ export const deleteTask = createAsyncThunk(
 // INITIAL STATE
 // =========================================================
 const initialState = {
-  tasks: [],
+  admindailyTasks: [],
+  admindelegationTasks: [],
   employeeTasks: [],
   pendingTasks: [],
   weeklySummary: null,
@@ -246,7 +249,8 @@ const initialState = {
   allEmployeesPerformance: [],
   performanceSummary: null,
   performanceLoading: false,
-
+  dailyTasksLoading: false,
+  delegationTasksLoading: false,
   loading: false,
   creating: false,
   updating: false,
@@ -280,18 +284,46 @@ const dailyTaskSlice = createSlice({
     // =====================================================
 
     builder
-      .addCase(fetchDailyTasks.pending, (state) => {
+
+      .addCase(fetchDailyTasks.pending, (state, action) => {
+        const taskType = action.meta.arg?.taskType;
+
+        if (taskType === "daily_task") {
+          state.admindailyTasks = true;
+        } else if (taskType === "delegation_task") {
+          state.delegationTasksLoading = true;
+        }
+
         state.loading = true;
         state.error = null;
       })
 
       .addCase(fetchDailyTasks.fulfilled, (state, action) => {
-        state.loading = false;
-        state.tasks = action.payload?.data || action.payload || [];
+        const taskType = action.meta.arg?.taskType;
+        const data = action.payload?.data || action.payload || [];
+
+        if (taskType === "daily_task") {
+          state.admindailyTasks = data;
+          state.dailyTasksLoading = false;
+        } else if (taskType === "delegation_task") {
+          state.admindelegationTasks = data;
+          state.delegationTasksLoading = false;
+        }
+
+        state.loading = state.dailyTasksLoading || state.delegationTasksLoading;
       })
 
       .addCase(fetchDailyTasks.rejected, (state, action) => {
-        state.loading = false;
+        const taskType = action.meta.arg?.taskType;
+
+        if (taskType === "daily_task") {
+          state.dailyTasksLoading = false;
+        } else if (taskType === "delegation_task") {
+          state.delegationTasksLoading = false;
+        }
+
+        state.loading = state.dailyTasksLoading || state.delegationTasksLoading;
+
         state.error = action.payload;
       });
 

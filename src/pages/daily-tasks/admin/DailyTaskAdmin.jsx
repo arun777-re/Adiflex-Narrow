@@ -1,8 +1,6 @@
-
 import { memo, useCallback, useEffect, useMemo, useState } from "react";
 
-import { Box } from "@mui/material";
-
+import { Box, Tabs, Tab } from "@mui/material";
 import { useDispatch, useSelector } from "react-redux";
 import toast from "react-hot-toast";
 
@@ -10,7 +8,7 @@ import {
   createDailyTask,
   updateDailyTask,
   fetchDailyTasks,
-  deleteTask
+  deleteTask,
 } from "../../../redux/slices/dailyTask.slice.jsx";
 
 import { getAllUsersData } from "../../../redux/slices/authSlices.jsx";
@@ -34,10 +32,12 @@ import { isTaskActive } from "../../../utils/taskHelpers.js";
 const DailyTaskAdmin = () => {
   const dispatch = useDispatch();
 
-  // Redux state
+  // Admin task lists are separate from employee-side delegationTasks.
   const {
-    tasks = [],
-    loading = false,
+    admindailyTasks = [],
+    admindelegationTasks = [],
+    dailyTasksLoading = false,
+    delegationTasksLoading = false,
     creating = false,
     updating = false,
   } = useSelector((state) => state.dailyTask || {});
@@ -47,42 +47,52 @@ const DailyTaskAdmin = () => {
   // Local state
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [editingTask, setEditingTask] = useState(null);
-
+  const [activeTab, setActiveTab] = useState(TASK_TYPE.DAILY);
   const [viewScore, setViewScore] = useState(false);
   const [viewAllScore, setViewAllScore] = useState(false);
-
   const [submitting, setSubmitting] = useState(false);
   const [form, setForm] = useState({ ...INITIAL_FORM });
   const [deletingTaskId, setDeletingTaskId] = useState(null);
 
   const isSaving = submitting || creating || updating;
 
-  // Initial data fetching
+  // Fetch only the task type selected in the Admin tab.
   useEffect(() => {
-    dispatch(fetchDailyTasks());
+    dispatch(fetchDailyTasks({ taskType: activeTab }));
+  }, [dispatch, activeTab]);
+
+  useEffect(() => {
     dispatch(getAllUsersData());
   }, [dispatch]);
 
+  const selectedTasks = Array.isArray(
+    activeTab === TASK_TYPE.DAILY ? admindailyTasks : admindelegationTasks) ? activeTab === TASK_TYPE.DAILY ? admindailyTasks : admindelegationTasks : [];
+
+  const loading =
+    activeTab === TASK_TYPE.DAILY
+      ? dailyTasksLoading
+      : delegationTasksLoading;
+
   // Employee options
-const employees = useMemo(() => {
-  if (!Array.isArray(users)) return [];
+  const employees = useMemo(() => {
+    if (!Array.isArray(users)) return [];
 
-  return users.map((user) => ({
-    value: String(user.user_id),
-    label: `${user.name} (${user.user_id})`,
-    department: user.department,
-  }));
-}, [users]);
+    return users.map((user) => ({
+      value: String(user.user_id),
+      label: `${user.name} (${user.user_id})`,
+      department: user.department || user.division || "",
+    }));
+  }, [users]);
 
-  // Statistics
-  const totalTasks = Array.isArray(tasks) ? tasks.length : 0;
+  // Statistics for the currently selected tab only.
+  const totalTasks = selectedTasks.length;
 
   const activeTasks = useMemo(
     () =>
-      tasks.filter((task) =>
-        isTaskActive(task.is_active ?? task.active)
+      selectedTasks.filter((task) =>
+        isTaskActive(task.is_active ?? task.active),
       ).length,
-    [tasks]
+    [selectedTasks],
   );
 
   const inactiveTasks = totalTasks - activeTasks;
@@ -95,77 +105,94 @@ const employees = useMemo(() => {
     }));
   }, []);
 
-  // Task type change
-  const handleTaskTypeChange = useCallback((taskType) => {
-    setForm((prev) => ({
-      ...prev,
-      taskType,
-      dueDate:
-        taskType === TASK_TYPE.DAILY ? "" : prev.dueDate,
-      scheduleType: SCHEDULE_TYPE.DAILY,
-      scheduleDays: [],
-      scheduleDates: [],
-    }));
-  }, []);
+  // Task type is controlled by the Admin tab.
+  // If the form's task-type selector is used, switch to that tab as well.
+  const handleTaskTypeChange = useCallback(
+    (taskType) => {
+      if (![TASK_TYPE.DAILY, TASK_TYPE.DELEGATION].includes(taskType)) return;
+      if (editingTask) return;
 
-const handleDeleteTask = useCallback(
-  async (task) => {
-    const taskId = task.id;
-console.log("tasksksksksk",task.id)
-    if (!taskId) {
-      toast.error("Task ID is missing");
-      return;
-    }
+      setActiveTab(taskType);
+      setForm((prev) => ({
+        ...prev,
+        taskType,
+        dueDate:
+          taskType === TASK_TYPE.DAILY ? "" : prev.dueDate,
+        scheduleType: SCHEDULE_TYPE.DAILY,
+        scheduleDays: [],
+        scheduleDates: [],
+      }));
+    },
+    [editingTask],
+  );
 
-    const confirmed = window.confirm(
-      `Are you sure you want to delete this task?\n\n${task.description}`
-    );
+  const handleDeleteTask = useCallback(
+    async (task) => {
+      const taskId = task.id ?? task.taskId;
 
-    if (!confirmed) return;
+      if (!taskId) {
+        toast.error("Task ID is missing");
+        return;
+      }
 
-    try {
-      setDeletingTaskId(String(taskId));
-
-      await dispatch(deleteTask({ taskId })).unwrap();
-
-      toast.success("Task deleted successfully");
-    } catch (error) {
-      console.error("Delete task error:", error);
-
-      toast.error(
-        typeof error === "string"
-          ? error
-          : error?.message || "Unable to delete task"
+      const confirmed = window.confirm(
+        `Are you sure you want to delete this task?\n\n${task.description || ""}`,
       );
-    } finally {
-      setDeletingTaskId(null);
-    }
-  },
-  [dispatch]
-);
 
-  // Open create drawer
+      if (!confirmed) return;
+
+      try {
+        setDeletingTaskId(String(taskId));
+
+        await dispatch(deleteTask({ taskId })).unwrap();
+
+        // Refresh the currently selected Admin list after deletion.
+        await dispatch(
+          fetchDailyTasks({ taskType: activeTab }),
+        ).unwrap();
+
+        toast.success("Task deleted successfully");
+      } catch (error) {
+        console.error("Delete task error:", error);
+
+        toast.error(
+          typeof error === "string"
+            ? error
+            : error?.message || "Unable to delete task",
+        );
+      } finally {
+        setDeletingTaskId(null);
+      }
+    },
+    [dispatch, activeTab],
+  );
+
+  // Open create drawer for the currently selected tab.
   const handleOpenCreate = useCallback(() => {
     setEditingTask(null);
-    setForm({ ...INITIAL_FORM });
+    setForm({
+      ...INITIAL_FORM,
+      taskType: activeTab,
+    });
     setDrawerOpen(true);
-  }, []);
+  }, [activeTab]);
 
-  // Open edit drawer
+  // Open edit drawer. The task type remains the type of the selected record.
   const handleOpenEdit = useCallback((task) => {
     setEditingTask(task);
 
     setForm({
-      taskType: task.task_type || TASK_TYPE.DAILY,
+      taskType: task.task_type || task.taskType || TASK_TYPE.DAILY,
       description: task.description || "",
       assignedTo: task.user_id || task.assignedTo || "",
       department: task.department || "",
       dueDate: task.due_date
         ? String(task.due_date).slice(0, 10)
-        : "",
+        : task.dueDate
+          ? String(task.dueDate).slice(0, 10)
+          : "",
 
-      scheduleType:
-        task.schedule_type || SCHEDULE_TYPE.DAILY,
+      scheduleType: task.schedule_type || SCHEDULE_TYPE.DAILY,
 
       scheduleDays: Array.isArray(task.schedule_days)
         ? task.schedule_days.map(Number)
@@ -175,7 +202,7 @@ console.log("tasksksksksk",task.id)
         ? task.schedule_dates.map(Number)
         : [],
 
-      task_id: task.id,
+      task_id: task.id ?? task.taskId,
     });
 
     setDrawerOpen(true);
@@ -187,14 +214,22 @@ console.log("tasksksksksk",task.id)
 
     setDrawerOpen(false);
     setEditingTask(null);
-    setForm({ ...INITIAL_FORM });
-  }, [isSaving]);
+    setForm({
+      ...INITIAL_FORM,
+      taskType: activeTab,
+    });
+  }, [isSaving, activeTab]);
 
   // Form submit
   const handleSubmit = useCallback(async () => {
     if (isSaving) return;
 
     const description = form.description.trim();
+
+    // Keep the record in the currently selected tab's task type.
+    const taskType = editingTask
+      ? editingTask.task_type || editingTask.taskType || activeTab
+      : activeTab;
 
     if (!description) {
       toast.error("Description is required");
@@ -211,16 +246,13 @@ console.log("tasksksksksk",task.id)
       return;
     }
 
-    if (
-      form.taskType === TASK_TYPE.DELEGATION &&
-      !form.dueDate
-    ) {
+    if (taskType === TASK_TYPE.DELEGATION && !form.dueDate) {
       toast.error("Due date is required for delegation task");
       return;
     }
 
     if (
-      form.taskType === TASK_TYPE.DAILY &&
+      taskType === TASK_TYPE.DAILY &&
       form.scheduleType === SCHEDULE_TYPE.WEEKLY &&
       (!form.scheduleDays || form.scheduleDays.length === 0)
     ) {
@@ -229,7 +261,7 @@ console.log("tasksksksksk",task.id)
     }
 
     if (
-      form.taskType === TASK_TYPE.DAILY &&
+      taskType === TASK_TYPE.DAILY &&
       form.scheduleType === SCHEDULE_TYPE.MONTHLY &&
       (!form.scheduleDates || form.scheduleDates.length === 0)
     ) {
@@ -240,26 +272,24 @@ console.log("tasksksksksk",task.id)
     const taskData = {
       description,
       department: form.department,
-      task_type: form.taskType,
+      task_type: taskType,
       due_date:
-        form.taskType === TASK_TYPE.DELEGATION
-          ? form.dueDate
-          : null,
+        taskType === TASK_TYPE.DELEGATION ? form.dueDate : null,
       user_id: form.assignedTo,
 
       schedule_type:
-        form.taskType === TASK_TYPE.DAILY
+        taskType === TASK_TYPE.DAILY
           ? form.scheduleType
           : SCHEDULE_TYPE.DAILY,
 
       schedule_days:
-        form.taskType === TASK_TYPE.DAILY &&
+        taskType === TASK_TYPE.DAILY &&
         form.scheduleType === SCHEDULE_TYPE.WEEKLY
           ? form.scheduleDays.map(Number)
           : [],
 
       schedule_dates:
-        form.taskType === TASK_TYPE.DAILY &&
+        taskType === TASK_TYPE.DAILY &&
         form.scheduleType === SCHEDULE_TYPE.MONTHLY
           ? form.scheduleDates.map(Number)
           : [],
@@ -279,39 +309,42 @@ console.log("tasksksksksk",task.id)
           updateDailyTask({
             taskId,
             taskData,
-          })
+          }),
         ).unwrap();
 
         toast.success("Task updated successfully");
       } else {
         await dispatch(createDailyTask(taskData)).unwrap();
-
         toast.success("Task created successfully");
       }
 
-      await dispatch(fetchDailyTasks()).unwrap();
+      // Refresh the matching task-type list, not an unfiltered list.
+      await dispatch(fetchDailyTasks({ taskType })).unwrap();
 
       setDrawerOpen(false);
       setEditingTask(null);
-      setForm({ ...INITIAL_FORM });
+      setForm({
+        ...INITIAL_FORM,
+        taskType: activeTab,
+      });
     } catch (error) {
       console.error("Task submit error:", error);
 
       toast.error(
         typeof error === "string"
           ? error
-          : error?.message || "Unable to save task"
+          : error?.message || "Unable to save task",
       );
     } finally {
       setSubmitting(false);
     }
-  }, [dispatch, editingTask, form, isSaving]);
+  }, [dispatch, editingTask, form, isSaving, activeTab]);
 
-  // Normalize rows for table
+  // Normalize rows from the currently selected Admin list.
   const rows = useMemo(() => {
-    if (!Array.isArray(tasks)) return [];
+    if (!Array.isArray(selectedTasks)) return [];
 
-    return tasks.map((task) => ({
+    return selectedTasks.map((task) => ({
       ...task,
 
       id: task.id ?? task.taskId,
@@ -321,8 +354,7 @@ console.log("tasksksksksk",task.id)
       assignedTo: task.user_id ?? task.assignedTo,
 
       dueDate: task.due_date ?? task.dueDate,
-      effectiveDueDate:
-        task.effective_due_date ?? task.effectiveDueDate,
+      effectiveDueDate: task.effective_due_date ?? task.effectiveDueDate,
 
       isActive: task.is_active ?? task.active,
 
@@ -332,15 +364,13 @@ console.log("tasksksksksk",task.id)
       schedule_days: task.schedule_days || [],
       schedule_dates: task.schedule_dates || [],
     }));
-  }, [tasks]);
+  }, [selectedTasks]);
 
   // Score Card views
   if (viewScore) {
     return (
       <Box sx={{ p: 3 }}>
-        <ViewScoreOfEmployes
-          onBack={() => setViewScore(false)}
-        />
+        <ViewScoreOfEmployes onBack={() => setViewScore(false)} />
       </Box>
     );
   }
@@ -363,6 +393,15 @@ console.log("tasksksksksk",task.id)
         onOpenScoreCard={() => setViewScore(true)}
         onOpenAllScoreCard={() => setViewAllScore(true)}
       />
+
+      <Tabs
+        value={activeTab}
+        onChange={(_, value) => setActiveTab(value)}
+        sx={{ mb: 2, borderBottom: 1, borderColor: "divider" }}
+      >
+        <Tab label="Daily Tasks" value={TASK_TYPE.DAILY} />
+        <Tab label="Delegation Tasks" value={TASK_TYPE.DELEGATION} />
+      </Tabs>
 
       <TaskStatsCards
         totalTasks={totalTasks}
